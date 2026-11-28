@@ -22,6 +22,7 @@ const BOX = "━━ ╼╃ ⌬〔 لوحة المطور 〕⌬ ╾✦ ━━";
 const END = "╾❖ ━━";
 
 const api = () => global.ricoDev;
+const menuState = require("../menu/state");
 
 // توحيد الكتابة للمقارنة فقط (الأطوال ما بتتغير)
 const norm = s =>
@@ -35,25 +36,34 @@ const toLatinDigits = v => String(v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧�
 const phoneOf = arg => toLatinDigits(arg).replace(/\D/g, "");
 const validPhone = p => p.length >= 10 && p.length <= 15 && !p.startsWith("0");
 
+// خيارات اللوحة بالأرقام: cmd = الأمر اللي بينفذ، ask = سؤال لو محتاج إدخال
+const DEV_MENU = [
+  { label: "📊 حالة البوت", cmd: "حالة البوت عامتا" },
+  { label: "📋 الشكاوي", cmd: "عرض الشكاوي" },
+  { label: "➕ زيادة حد التنصيب", cmd: "زيادة حد التنصيب", ask: "اكتب العدد اللي تبي تزيدو، مثال: 5" },
+  { label: "➖ تقليل حد التنصيب", cmd: "تقليل حد التنصيب", ask: "اكتب العدد اللي تبي تنقصو، مثال: 5" },
+  { label: "👤 اضافة مطور مساعد", cmd: "اضافة مطور مساعد", ask: "اكتب رقم المطور بمفتاح الدولة، مثال: 249xxxxxxxxx" },
+  { label: "🔒 تشغيل وضع الصيانة", cmd: "تشغيل وضع الصيانة" },
+  { label: "🔓 ايقاف وضع الصيانة", cmd: "ايقاف وضع الصيانة" },
+  { label: "📢 اعلان", cmd: "اعلان", ask: "اكتب نص الإعلان" },
+  { label: "🚫 حظر مستخدم", cmd: "حظر مستخدم", ask: "اكتب الرقم اللي تبي تحظرو" },
+  { label: "✅ فك حظر مستخدم", cmd: "فك حظر مستخدم", ask: "اكتب الرقم اللي تبي تفك حظرو" },
+  { label: "⏸ ايقاف البوت عند الكل", cmd: "ايقاف البوت عند الكل" },
+  { label: "▶️ تشغيل البوت عند الكل", cmd: "تشغيل البوت عند الكل" }
+];
+
 const panelText = a => {
-  const db = a.db;
+  const rows = DEV_MENU.map((x, i) => `> ${i + 1}. ${x.label}`).join("\n");
   return (
     `${BOX}\n` +
     `> ├─ 📶 البوتات المتصلة : ${a.connectedCount()}\n` +
     `> └─ 🧮 الحد الأقصى للتنصيب : ${a.effectiveLimit()}\n` +
     `${END}\n` +
-    `✦ *الأوامر* ✦\n` +
-    `➤ .زيادة حد التنصيب 5\n` +
-    `➤ .تقليل حد التنصيب 5\n` +
-    `➤ .اضافة مطور مساعد 249××××××××××\n` +
-    `➤ .وضع الصيانة ${db.maintenance ? "⛔ (شغالة)" : "✅ (متوقفة)"}\n` +
-    `➤ .ايقاف وضع الصيانة\n` +
-    `➤ .تشغيل وضع الصيانة\n` +
-    `➤ .اعلان نص الإعلان\n` +
-    `➤ .حظر مستخدم 249××××××××××\n` +
-    `➤ .فك حظر مستخدم 249××××××××××\n` +
-    `➤ .عرض الشكاوي\n` +
-    `${END}\n> ⦂ RICO BOT ╷`
+    `✦ *اختار رقم* ✦\n` +
+    `${rows}\n` +
+    `${END}\n` +
+    `> اكتب الرقم وأنا أنفذ ✦\n` +
+    `> ⦂ RICO BOT ╷`
   );
 };
 
@@ -62,7 +72,10 @@ const COMMANDS = [
   {
     name: "لوحة المطور",
     show: true,
-    run: (ctx, a) => ctx.reply(panelText(a))
+    run: (ctx, a, arg, ctxKey) => {
+      menuState.set(ctxKey, { kind: "dev", items: DEV_MENU });
+      return ctx.reply(panelText(a));
+    }
   },
   {
     name: "زيادة حد التنصيب",
@@ -219,6 +232,7 @@ module.exports = {
   name: "developer",
   category: "owner",
   dev: true,
+  hidden: true, // ما بتظهر في .اوامر، بس بتشتغل بالكتابة في الخاص
   commands: COMMANDS.filter(c => c.show).map(c => c.name), // للعرض في القائمة
 
   match: text => !!matchOf(text),
@@ -229,7 +243,6 @@ module.exports = {
     if (!hit) return;
     const a = api();
     if (!a) return ctx.reply("لوحة المطور غير جاهزة حالياً.");
-    return hit.cmd.run(ctx, a, hit.arg);
+    return hit.cmd.run(ctx, a, hit.arg, `${ctx.jid}|${ctx.sender}`);
   }
 };
-
