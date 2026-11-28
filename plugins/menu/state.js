@@ -25,7 +25,7 @@ function get(key) {
 }
 
 // يرجّع: { command: "..." } أو { prompt: "..." } أو null (يعني الرسالة مش رد على قائمة)
-function resolve(key, text) {
+function resolve(key, text, quotedId) {
   const s = get(key);
   if (!s) return null;
   const t = String(text || "").trim();
@@ -38,8 +38,12 @@ function resolve(key, text) {
     return { command: `.${s.awaiting} ${t}` };
   }
 
-  if (!/^\d{1,2}$/.test(t)) return null;
-  const n = Number(t);
+  // الرقم لازم يكون ريبلاي على رسالة القائمة (لو القائمة مسجّلة برسالتها)
+  if (s.msgId && quotedId !== s.msgId) return null;
+
+  const digits = t.replace(/^[.!\/#]/, "");
+  if (!/^\d{1,2}$/.test(digits)) return null;
+  const n = Number(digits);
 
   if (s.kind === "main") {
     if (n < 1 || n > s.count) return null;
