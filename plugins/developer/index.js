@@ -73,8 +73,10 @@ const COMMANDS = [
     name: "لوحة المطور",
     show: true,
     run: (ctx, a, arg, ctxKey) => {
-      menuState.set(ctxKey, { kind: "dev", items: DEV_MENU });
-      return ctx.reply(panelText(a));
+      return ctx.reply(panelText(a)).then(res => {
+        menuState.set(ctxKey, { kind: "dev", items: DEV_MENU, msgId: res?.key?.id });
+        return res;
+      });
     }
   },
   {
@@ -230,9 +232,8 @@ function matchOf(text) {
 
 module.exports = {
   name: "developer",
-  category: "owner",
+  category: "developer",
   dev: true,
-  hidden: true, // ما بتظهر في .اوامر، بس بتشتغل بالكتابة في الخاص
   commands: COMMANDS.filter(c => c.show).map(c => c.name), // للعرض في القائمة
 
   match: text => !!matchOf(text),
