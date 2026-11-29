@@ -21,6 +21,7 @@
     "@distube/ytdl-core": "latest",
     "mongodb": "^6.10.0",
     "youtubei.js": "latest",
-    "@tobyg74/tiktok-api-dl": "latest"
+    "@tobyg74/tiktok-api-dl": "latest",
+    "btch-downloader": "4.0.7"
   }
 }
