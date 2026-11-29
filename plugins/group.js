@@ -68,7 +68,8 @@ function track(ctx) {
 
 /* ================= أدوات ================= */
 
-const membersOf = meta => (meta.participants || []).map(p => p.id).filter(Boolean);
+// المنشن لازم يكون برقم الهاتف، مش LID، عشان واتساب يعرض الاسم صح
+const membersOf = meta => (meta.participants || []).map(p => p.phoneNumber || p.id).filter(Boolean);
 
 function adminNumsOf(meta) {
   const s = new Set();
