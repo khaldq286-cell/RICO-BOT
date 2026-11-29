@@ -118,12 +118,13 @@ const CMDS = [
   ["lock", /^قفل(?=\s|$)/],
   ["open", /^فتح(?=\s|$)/],
   ["kick", /^طرد(?=\s|$)/],
+  ["delete", /^حذف(?=\s|$)/],
   ["link", /^رابط(?=\s|$)/],
   ["tagall", /^منشن(?=\s|$)/],
   ["warns", /^تحذيرات(?=\s|$)/]
 ];
 
-const NEEDS_BOT = new Set(["promote", "demote", "lock", "open", "kick", "link"]);
+const NEEDS_BOT = new Set(["promote", "demote", "lock", "open", "kick", "link", "delete"]);
 
 // اختيارات معلقة: بعد .مانع مثلاً الزول يكتب .1 أو .2 أو .3
 const pending = new Map(); // "jid|sender" -> { type, exp }
@@ -344,6 +345,20 @@ async function execute(ctx, p, meta, c) {
       return ctx.reply(`✅ برفض طلبات الانضمام لما توصل ${n} طلب.`);
     }
 
+    case "delete": {
+      const mm = ctx.msg.message || {};
+      const ci = mm.extendedTextMessage?.contextInfo || mm.imageMessage?.contextInfo || mm.videoMessage?.contextInfo;
+      if (!ci?.stanzaId) return ctx.reply("رد على الرسالة اللي تبي تحذفها بالأمر ده.");
+      const fromBot = !!ci.participant && cleanNum(ci.participant) === botNumber(sock);
+      try {
+        await sock.sendMessage(jid, { delete: { remoteJid: jid, fromMe: fromBot, id: ci.stanzaId, participant: ci.participant } });
+      } catch (e) {
+        console.error("DELETE MSG ERROR", e.message);
+        return ctx.reply("ما قدرت أحذف الرسالة، تأكد إن البوت أدمن في القروب.");
+      }
+      return;
+    }
+
     case "promote":
     case "demote": {
       const targets = getTargets(ctx, arg);
@@ -356,7 +371,9 @@ async function execute(ctx, p, meta, c) {
     case "kick": {
       const targets = getTargets(ctx, arg);
       if (!targets.length) return ctx.reply("منشن العضو أو رد على رسالتو.");
-      await sock.groupParticipantsUpdate(jid, targets, "remove");
+      const res = await sock.groupParticipantsUpdate(jid, targets, "remove");
+      const okCount = (res || []).filter(r => String(r.status) === "200").length;
+      if (!okCount) return ctx.reply("ما قدرت أطرد العضو، تأكد إن البوت أدمن وإن العضو مش أدمن 🙏");
       const by = ctx.msg.key.participant || `${ctx.sender}@s.whatsapp.net`;
       const who = targets.map(tag).join(" ");
       return say(
@@ -495,6 +512,9 @@ async function execute(ctx, p, meta, c) {
 
 /* ================= الإضافة ================= */
 
+// main.js بيستدعيها لكل رسالة في القروب (الكتم والمانع)
+global.ricoModerate = ctx => { hook(ctx.sock); return moderate(ctx); };
+
 module.exports = {
   name: "admin",
   category: "admins",
@@ -503,13 +523,12 @@ module.exports = {
   commands: [
     "ترقية", "انزال", "ترحيب", "وداع", "كتم", "فك الكتم", "مانع",
     "قبول طلبات الانضمام", "رفض الطلبات الانضمام", "اضافة حد", "زيادة الحد",
-    "قفل", "فتح", "طرد", "رابط", "منشن", "تحذيرات"
+    "قفل", "فتح", "طرد", "حذف", "رابط", "منشن", "تحذيرات"
   ],
 
   // match هنا بيعمل مراقبة كل رسالة (مانع + كتم) من غير ما يمنع باقي الـ plugins
   match(text, ctx) {
     hook(ctx.sock);
-    moderate(ctx).catch(e => console.error("MODERATE ERROR", e.message));
     return !!parse(ctx);
   },
 
