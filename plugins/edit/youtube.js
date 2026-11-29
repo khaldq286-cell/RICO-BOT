@@ -1,20 +1,24 @@
-// plugins/edit/youtube.js — يوتيوب (اختياري، fallback)
-// يشتغل بس لو نصبت المكتبتين: npm i yt-search @distube/ytdl-core
-// يوتيوب بيحظر سيرفرات الاستضافة كتير، فممكن ما يشتغل حتى مع المكتبات.
-// المزود بيرجع قائمة: [{ yt, title }] والتحميل بيتم وقت الإرسال.
+// plugins/edit/youtube.js — يوتيوب (احتياطي) عبر youtubei.js
+// المزود بيرجع قائمة: [{ yt: id, title }] والتحميل بيتم وقت الإرسال.
+// ملاحظة: الكود ده ما اتجربش على السيرفر لسه، فلو فشل اللوج بيوضح السبب.
 
 const { MAX_DURATION } = require("./common");
 
 const MAX_YT_BYTES = 16 * 1024 * 1024; // أقصى حجم فيديو
-const YT_TIMEOUT_MS = 45 * 1000;
+const YT_TIMEOUT_MS = 60 * 1000;
 
-let yts = null;
-let ytdl = null;
-try {
-  yts = require("yt-search");
-  ytdl = require("@distube/ytdl-core");
-} catch {
-  // اختياري: من غير المكتبات المزود بيرجع قائمة فاضية
+let clientPromise = null;
+function client() {
+  if (!clientPromise) {
+    clientPromise = (async () => {
+      const mod = await import("youtubei.js");
+      return mod.Innertube.create();
+    })().catch(e => {
+      clientPromise = null; // نحاول تاني في المرة الجاية
+      throw e;
+    });
+  }
+  return clientPromise;
 }
 
 module.exports = {
@@ -23,27 +27,31 @@ module.exports = {
   fallback: true, // بيشتغل بس لو المصادر التانية ما جابت نتائج كفاية
 
   async search(queries) {
-    if (!yts) return [];
-    const r = await yts(`${queries[0]} shorts`);
+    const yt = await client();
+    const r = await yt.search(`${queries[0]} shorts`, { type: "video" });
     return (r.videos || [])
-      .filter(v => v.seconds && v.seconds <= MAX_DURATION)
+      .filter(v => v.duration && v.duration.seconds && v.duration.seconds <= MAX_DURATION)
       .slice(0, 8)
-      .map(v => ({ yt: v.url, title: String(v.title || "").trim() }));
+      .map(v => ({ yt: v.id, title: String(v.title?.text || v.title || "").trim() }));
   },
 
-  async download(url) {
-    const stream = ytdl(url, { filter: "audioandvideo", quality: "lowest" });
+  async download(id) {
+    const yt = await client();
+    const stream = await yt.download(id, { type: "video+audio", quality: "360p", format: "mp4" });
+    const reader = stream.getReader();
     const chunks = [];
     let size = 0;
-    const timer = setTimeout(() => stream.destroy(new Error("yt timeout")), YT_TIMEOUT_MS);
+    const timer = setTimeout(() => reader.cancel("timeout").catch(() => {}), YT_TIMEOUT_MS);
     try {
-      for await (const c of stream) {
-        size += c.length;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
         if (size > MAX_YT_BYTES) {
-          stream.destroy();
+          await reader.cancel("too big").catch(() => {});
           throw new Error("video too big");
         }
-        chunks.push(c);
+        chunks.push(Buffer.from(value));
       }
     } finally {
       clearTimeout(timer);
