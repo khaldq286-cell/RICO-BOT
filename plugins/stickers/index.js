@@ -33,6 +33,21 @@ function sharpOrNull() {
 
 module.exports = [
   {
+    name: "sticker-auto",
+    category: "stickers",
+    hidden: true,
+    commands: ["تحويل"],
+    run: async ctx => {
+      const t = mediaTarget(ctx);
+      const cmd = t.message?.imageMessage
+        ? "تحويل الصورة الى ستيكر"
+        : t.message?.stickerMessage ? "تحويل الاستيكر الى صورة" : null;
+      if (!cmd) return ctx.reply("رد على صورة أو ستيكر بالأمر ده.");
+      const p = module.exports.find(x => x.commands?.includes(cmd));
+      return p.run({ ...ctx, text: cmd, args: [] });
+    }
+  },
+  {
     name: "sticker-make",
     category: "stickers",
     commands: ["تحويل الصورة الى ستيكر"],
@@ -58,8 +73,8 @@ module.exports = [
   {
     name: "sticker-to-image",
     category: "stickers",
-    commands: ["تحويل الاستيكر الى صورة"],
-    match: text => norm(text) === "تحويل الاستيكر الى صوره",
+    commands: ["تحويل الاستيكر الى صورة", "ملصق_صورة", "صورة_ملصق"],
+    match: text => ["تحويل الاستيكر الى صوره", "ملصق_صوره", "صوره_ملصق"].includes(norm(text)),
     run: async ctx => {
       const sharp = sharpOrNull();
       if (!sharp) return ctx.reply("تحويل الستيكرات محتاج مكتبة sharp، ضيفها في package.json.");
