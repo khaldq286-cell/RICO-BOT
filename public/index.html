@@ -168,7 +168,6 @@ nav button.on{color:#fff;background:linear-gradient(135deg,#8b5cf655,#38bdf833);
     <div class="stats">
       <div class="stat"><b data-n="10">0</b><span>ثانية الربط</span></div>
       <div class="stat"><b>24/7</b><span>شغال</span></div>
-      <div class="stat"><b data-n="67" id="usersN">0</b><span>حساب مربوط</span></div>
     </div>
     <div class="item" onclick="go('ai')"><div class="ic">🤖</div><div>الذكاء الاصطناعي<small>اسأل أي حاجة</small></div>›</div>
     <div class="item" onclick="go('games')"><div class="ic">🎮</div><div>الألعاب<small>XO وحجر ورقة مقص</small></div>›</div>
@@ -323,6 +322,7 @@ nav button.on{color:#fff;background:linear-gradient(135deg,#8b5cf655,#38bdf833);
     <button data-p="ai" onclick="go('ai')"><i>🤖</i>الذكاء</button>
     <button data-p="install" onclick="go('install')"><i>🚀</i>التنصيب</button>
     <button data-p="home" class="on" onclick="go('home')"><i>🏠</i>الرئيسية</button>
+    <button data-p="dev" onclick="go('dev')"><i>🔐</i>المطور</button>
   </nav>
 </div>
 
@@ -344,7 +344,6 @@ function counters(){
     const to=+el.dataset.n;let n=0;
     const t=setInterval(()=>{n+=Math.ceil(to/25);if(n>=to){n=to;clearInterval(t)}el.textContent=n+(to===10?'s':'')},40);
   });
-  if(API) fetch(API+'/api/stats').then(r=>r.json()).then(d=>{ if(d.users!=null) $('usersN').textContent=d.users }).catch(()=>{});
 }
 
 /* ===== التنصيب ===== */
@@ -534,10 +533,34 @@ async function announce(){
   }catch(e){ devMsg(e.message); }
 }
 async function loadCmds(period){
-  devMsg('');
+  devMsg("");
   try{
-    const rows = await dev('/api/developer/commands?period=' + period);
-    fillList($('dCmds'), rows.map(([cmd, n]) => cmd + ' — ' + n));
+    const rows = await dev("/api/developer/commands?period=" + period);
+    const box = $("dCmds");
+    box.innerHTML = "";
+    if(!rows.length){ box.textContent = "ما فيش بيانات"; return; }
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    rows.forEach(([cmd, n]) => {
+      const row = document.createElement("div");
+      row.style.cssText = "margin:10px 0";
+      const head = document.createElement("div");
+      head.style.cssText = "display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px";
+      const name = document.createElement("span");
+      name.style.direction = "ltr";
+      name.textContent = "." + cmd;
+      const count = document.createElement("b");
+      count.style.color = "var(--b)";
+      count.textContent = n;
+      head.append(name, count);
+      const bar = document.createElement("div");
+      bar.style.cssText = "height:10px;border-radius:9px;background:#ffffff10;overflow:hidden";
+      const fill = document.createElement("i");
+      fill.style.cssText = "display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--p),var(--b));transition:width .8s";
+      bar.appendChild(fill);
+      row.append(head, bar);
+      box.appendChild(row);
+      requestAnimationFrame(() => { fill.style.width = (n / max * 100) + "%"; });
+    });
   }catch(e){ devMsg(e.message); }
 }
 async function loadNumbers(){
