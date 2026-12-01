@@ -1,6 +1,7 @@
 // plugins/stickers/index.js — تحويل الصورة لستيكر، والستيكر لصورة
 //   .تحويل الصورة الى ستيكر     (على صورة، أو رد على صورة)
 //   .تحويل الاستيكر الى صورة    (رد على ستيكر)
+//   .استيكر صوت عادي            (رد على رسالة صوتية، يرجعها كرسالة صوتية)
 // بيحتاج sharp (موجودة في package.json).
 
 const baileys = require("@whiskeysockets/baileys");
@@ -88,6 +89,20 @@ module.exports = [
         console.error("STICKER TO IMAGE ERROR", e.message);
         return ctx.reply("ما قدرت أحول الستيكر، جرب ستيكر تاني.");
       }
+    }
+  },
+  {
+    // .استيكر صوت عادي: رد على رسالة صوتية، ويرجعها كرسالة صوتية (PTT)
+    name: "sticker-voice",
+    category: "stickers",
+    commands: ["استيكر صوت عادي"],
+    match: text => /^[.!\/#]?\s*استيكر\s+صوت\s+عادي\s*$/.test(String(text || "").trim()),
+    run: async ctx => {
+      const t = mediaTarget(ctx);
+      const a = t.message?.audioMessage;
+      if (!a) return ctx.reply("رد على رسالة صوتية واكتب .استيكر صوت عادي");
+      const buf = await download(ctx, t);
+      await ctx.sock.sendMessage(ctx.jid, { audio: buf, mimetype: a.mimetype || "audio/ogg; codecs=opus", ptt: true }, { quoted: ctx.msg });
     }
   }
 ];
