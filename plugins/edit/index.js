@@ -1,3 +1,4 @@
+
 // plugins/edit/index.js — أمر .ايديت في RICO BOT
 // .ايديت كيلوا   → البوت يجيب 4 ايديتات (فيديوهات قصيرة) للاسم.
 //
@@ -10,7 +11,7 @@
 
 const { WANTED, MAX_ATTEMPTS, sleep, queriesFor, shuffle } = require("./common");
 
-const PROVIDERS = [require("./tiktok"), require("./instagram"), require("./youtube")];
+const PROVIDERS = [require("./tiktok"), require("./instagram")]; // يوتيوب متوقف: Render ممنوع من تحميل الفيديوهات (403)
 const cooldown = new Map();
 const COOLDOWN_MS = 20 * 1000; // لكل زول
 
@@ -64,11 +65,11 @@ const searchingText = name =>
   `  ايديات ${WANTED} 🎬\n` +
   `╰━━━━━━━━━━━━━━╯`;
 
-const doneText = (name, seconds, sent) =>
+const doneText = (name, seconds, sent, total) =>
   `╭━━━ تـم البحث ✅ ━━━╮\n\n` +
   `➤ السـرعة الـتي اخـذها البـوت: ${seconds} ثانية\n\n` +
   `➤ اسـم الشخصـية: ${name}\n\n` +
-  `➤ ${sent}/${WANTED}\n\n` +
+  `➤ ${sent}/${total}\n\n` +
   `╰─⟡ 𝐑𝐈𝐂𝐎 𝐁𝐎𝐓 ⟡─╯`;
 
 const youtube = PROVIDERS.find(p => p.id === "youtube");
@@ -103,14 +104,17 @@ module.exports = {
       return ctx.reply(failed ? "تعذر البحث الآن، جرب بعد شوية 🙏" : `ما لقيت ايديتات لـ *${name}*، جرب اسم تاني.`);
     }
 
+    // نرسل المتاح بس (1 لحد 4)، والعدد في الكابشن يطابق الفيديوهات الفعلية
+    // لو لقى فيديو واحد بس بيرسلو. ولو فيديو فشل في الإرسال بنجرب الجاي بدلو
+    const total = Math.min(WANTED, list.length);
     let sent = 0;
     for (const v of list) {
       if (sent >= WANTED) break;
       try {
-        const video = v.yt ? await youtube.download(v.yt) : { url: v.url };
+        const video = { url: v.url };
         await ctx.sock.sendMessage(
           ctx.jid,
-          { video, caption: `🎬 ${sent + 1}/${WANTED} ⦂ ${name}\n> ⦂ RICO BOT ╷` },
+          { video, caption: `🎬 ${sent + 1}/${total} ⦂ ${name}\n> ⦂ RICO BOT ╷` },
           { quoted: ctx.msg }
         );
         sent++;
@@ -119,10 +123,9 @@ module.exports = {
         console.error("EDIT SEND ERROR", e.message);
       }
     }
-
     if (!sent) return ctx.reply("ما قدرت أرسل الفيديوهات، جرب تاني بعد شوية 🙏");
 
     const seconds = ((Date.now() - t0) / 1000).toFixed(1);
-    await ctx.reply(doneText(name, seconds, sent));
+    await ctx.reply(doneText(name, seconds, sent, total));
   }
 };
