@@ -4,29 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RICO BOT</title>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
 :root{--p:#8b5cf6;--b:#38bdf8;--bg:#07060f;--card:#110e22;--line:#2a2250;--tx:#ece9ff;--mut:#8f88b8}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-body{background-color:var(--bg);transition:background-color 2s;color:var(--tx);font-family:'Tajawal',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 0,color-mix(in srgb,var(--p) 20%,transparent),transparent 50%),radial-gradient(circle at 90% 100%,color-mix(in srgb,var(--b) 20%,transparent),transparent 50%);pointer-events:none;transition:background 1.2s}
+body{background:var(--bg);color:var(--tx);font-family:'Cairo',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 0,#8b5cf633,transparent 50%),radial-gradient(circle at 90% 100%,#38bdf833,transparent 50%);pointer-events:none}
 .en{font-family:'Bangers',cursive;letter-spacing:3px}
 /* ===== Splash ===== */
 #splash{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .7s,visibility .7s}
 #splash.hide{opacity:0;visibility:hidden}
 .emblem{width:170px;height:170px;position:relative;animation:float 2.2s ease-in-out infinite}
 .emblem svg{width:100%;height:100%;overflow:visible}
-.rlogo{display:grid;place-items:center;width:100%;height:100%;font-family:'Bangers',cursive;font-size:120px;line-height:1;letter-spacing:2px;color:#fff;text-shadow:0 0 18px var(--p),0 3px 0 #0005;background:color-mix(in srgb,var(--p) 42%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.32);border-radius:50%;box-shadow:inset 0 1px 0 #ffffff55,0 14px 40px color-mix(in srgb,var(--p) 55%,transparent)}
-.brand .mini .rlogo{font-size:30px;border-radius:50%}
-/* حلقات التحميل */
-.rings{position:relative;width:130px;height:130px;margin:0 auto}
-.rings i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--p);border-bottom-color:var(--b);animation:spin 1.2s linear infinite}
-.rings i:nth-child(2){inset:16px;animation-duration:1.8s;animation-direction:reverse;border-top-color:var(--b);border-bottom-color:var(--p)}
-.rings i:nth-child(3){inset:34px;animation-duration:2.6s;border-left-color:var(--p);border-right-color:var(--b)}
-.loading-txt{font-family:'Bangers',cursive;font-size:30px;letter-spacing:4px;color:var(--b)}
-.splash-emb{position:relative;width:170px;height:170px}
-.splash-emb .rings{position:absolute;inset:0;width:100%;height:100%;margin:0}
-.splash-r{position:absolute;inset:44px;width:auto;height:auto;font-size:64px}
 .ring{transform-origin:100px 100px;animation:spin 6s linear infinite}
 .ring2{transform-origin:100px 100px;animation:spin 3.5s linear infinite reverse}
 .bolt{stroke-dasharray:60;animation:zap 1.2s linear infinite}
@@ -45,7 +34,7 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle
 /* ===== App ===== */
 #app{max-width:520px;margin:auto;min-height:100vh;padding:14px 14px 96px;position:relative}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.status{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 12px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005}
+.status{display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 11px;border:1px solid var(--line);border-radius:20px;background:var(--card)}
 .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e;animation:blink 1.5s infinite}
 @keyframes blink{50%{opacity:.35}}
 .brand{display:flex;align-items:center;gap:8px}
@@ -60,29 +49,25 @@ h2{font-size:26px;margin-bottom:4px}
 /* electric card */
 .card{position:relative;background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px}
 .card::before{content:"";position:absolute;inset:-2px;border-radius:22px;z-index:-1;background:conic-gradient(from var(--a,0deg),transparent 0 60%,var(--p),var(--b),transparent);animation:rot 4s linear infinite}
-.card::after{content:"";position:absolute;inset:0;border-radius:20px;background:var(--card);z-index:-1;transition:background-color 2s}
+.card::after{content:"";position:absolute;inset:0;border-radius:20px;background:var(--card);z-index:-1}
 @property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes rot{to{--a:360deg}}
 .hero{text-align:center;padding:26px 16px}
 .hero .emblem{margin:0 auto 10px;width:150px;height:150px}
 .hero h1{font-size:44px;background:linear-gradient(90deg,var(--p),var(--b));-webkit-background-clip:text;color:transparent}
 .hero p{color:var(--mut);font-size:13px;margin:6px 0 16px}
-.btn{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:17px;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--p),var(--b));box-shadow:0 6px 24px #8b5cf655;position:relative;overflow:hidden;transition:transform .15s}
+.btn{width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-size:17px;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--p),#6366f1 55%,var(--b));box-shadow:0 6px 24px #8b5cf655;position:relative;overflow:hidden;transition:transform .15s}
 .btn:active{transform:scale(.97)}
-.btn{background-size:200% 200%;animation:bgshift 6s ease infinite;border:1px solid #ffffff26;box-shadow:0 0 0 1px #0006 inset,0 10px 30px color-mix(in srgb,var(--p) 47%,transparent),0 0 22px color-mix(in srgb,var(--b) 27%,transparent);text-shadow:0 2px 10px #0009;letter-spacing:1px;font-weight:700}
-.btn:hover{filter:brightness(1.15) saturate(1.2)}
-.btn.ghost{animation:none;background:#ffffff08}
-@keyframes bgshift{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
 .btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);animation:sweep 3s infinite}
 @keyframes sweep{to{left:130%}}
 .btn.ghost{background:transparent;border:1px solid var(--line);box-shadow:none}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.stat{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:14px 6px;text-align:center;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px #0005}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 6px;text-align:center}
 .stat b{display:block;font-size:24px;color:var(--b)}
 .stat span{font-size:11px;color:var(--mut)}
 .item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;cursor:pointer;transition:.2s}
 .item:active{border-color:var(--p);transform:scale(.98)}
-.item .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--p) 13%,transparent)}
+.item .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#8b5cf622}
 .item div{flex:1}.item small{display:block;color:var(--mut);font-size:12px}
 /* install */
 label{font-size:13px;color:var(--mut);display:block;margin-bottom:8px}
@@ -105,7 +90,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--p);box-shadow:0 0 0 3
 #chat{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px}
 .msg{max-width:82%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.6}
 .msg.bot{background:#1b1636;border:1px solid var(--line);align-self:flex-start;border-bottom-right-radius:3px}
-.msg.me{background:linear-gradient(135deg,var(--p),var(--b));align-self:flex-end;border-bottom-left-radius:3px}
+.msg.me{background:linear-gradient(135deg,var(--p),#6366f1);align-self:flex-end;border-bottom-left-radius:3px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .chip{font-size:12px;padding:7px 12px;border:1px solid var(--line);border-radius:20px;background:var(--card);cursor:pointer}
 .row{display:flex;gap:8px}.row .btn{width:56px;padding:0}
@@ -120,19 +105,16 @@ input:focus,textarea:focus,select:focus{border-color:var(--p);box-shadow:0 0 0 3
 .rps button{font-size:34px;width:74px;height:74px;border-radius:18px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 #gmsg{text-align:center;min-height:26px;color:var(--b)}
 /* nav */
-nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(500px,calc(100% - 20px));display:flex;justify-content:space-around;background:rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px #0006;border:1px solid var(--p);transition:background-color 2s,border-color 2s;border-radius:24px;padding:8px 4px;z-index:20}
+nav{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);width:min(500px,calc(100% - 20px));display:flex;justify-content:space-around;background:#0d0a1ccc;backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:8px 4px;z-index:20}
 nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:16px;cursor:pointer;transition:.25s}
 nav button i{font-style:normal;font-size:20px}
-nav button.on{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--p) 40%,transparent),color-mix(in srgb,var(--b) 20%,transparent));box-shadow:0 0 16px color-mix(in srgb,var(--p) 40%,transparent)}
+nav button.on{color:#fff;background:linear-gradient(135deg,#8b5cf655,#38bdf833);box-shadow:0 0 16px #8b5cf655}
 .foot{text-align:center;color:var(--mut);font-size:11px;letter-spacing:2px;margin-top:18px;cursor:pointer}
 /* developer panel */
 .rowd{display:flex;gap:8px;flex-wrap:wrap}
-#dev .card{border-radius:6px}
-#dev .card::before{border-radius:8px}
-#dev .card::after{border-radius:6px;background:rgba(255,255,255,.06);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.assrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14}
 .rowd input{flex:1;min-width:120px}
 .rowd .btn{flex:1;width:auto;padding:12px}
+.assrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14}
 </style>
 </head>
 <body>
@@ -140,11 +122,11 @@ nav button.on{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var
 <!-- أيقونة ريكو (SVG) – استعملها في أكتر من مكان -->
 <svg width="0" height="0" style="position:absolute">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--p)"/><stop offset="1" style="stop-color:var(--b)"/></linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
     <symbol id="rico" viewBox="0 0 200 200">
       <g class="ring" fill="none" stroke="url(#g)" stroke-width="3" stroke-dasharray="10 8"><circle cx="100" cy="100" r="92"/></g>
       <g class="ring2" fill="none" stroke="url(#g)" stroke-width="2" opacity=".7"><circle cx="100" cy="100" r="78" stroke-dasharray="30 14"/></g>
-      <g style="stroke:var(--b)" stroke-width="3" fill="none" stroke-linecap="round" class="glow">
+      <g stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round" class="glow">
         <path class="bolt" d="M100 8 L92 30 L108 36 L98 56"/>
         <path class="bolt" d="M192 100 L170 92 L164 108 L144 98"/>
         <path class="bolt" d="M100 192 L108 170 L92 164 L102 144"/>
@@ -162,31 +144,29 @@ nav button.on{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var
 
 <!-- ===== الهبية ===== -->
 <div id="splash">
-  <div class="splash-emb">
-    <div class="rings"><i></i><i></i><i></i></div>
-    <div class="rlogo en splash-r">R</div>
-  </div>
-  <div class="loading-txt">rico..</div>
+  <div class="emblem"><svg><use href="#rico"/></svg></div>
+  <div class="splash-title en">RICO BOT</div>
+  <div class="loadbar"><i></i></div>
 </div>
 
 <div id="app">
   <header>
-    <div class="status"><span class="dot"></span> Online</div>
+    <div class="status"><span class="dot"></span> شغال</div>
     <div class="brand">
       <div><b class="en">RICO BOT</b><small>BOT APP</small></div>
-      <div class="emblem mini"><b class="rlogo en">R</b></div>
+      <div class="emblem mini"><svg><use href="#rico"/></svg></div>
     </div>
   </header>
 
   <!-- الرئيسية -->
   <section class="page on" id="home">
     <div class="card hero">
-      <div class="emblem"><b class="rlogo en">R</b></div>
+      <div class="emblem"><svg><use href="#rico"/></svg></div>
       <h1 class="en">RICO BOT</h1>
       <p>اربط حسابك بكود واحد وأبداً في ثواني.</p>
       <button class="btn" onclick="go('install')">⚡ ابدأ التنصيب الآن</button>
     </div>
-    <div class="stats">
+    <div class="stats" style="grid-template-columns:repeat(2,1fr)">
       <div class="stat"><b data-n="10">0</b><span>ثانية الربط</span></div>
       <div class="stat"><b>24/7</b><span>شغال</span></div>
     </div>
@@ -355,6 +335,20 @@ nav button.on{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var
       </div>
 
       <div class="card">
+        <label>البوتات الفرعية</label>
+        <button class="btn ghost" onclick="loadSubbots()">تحديث القائمة</button>
+        <div id="subBox" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <label>تفاعل على منشور قناة (من كل البوتات المتصلة)</label>
+        <input id="rcLink" placeholder="https://whatsapp.com/channel/CODE/ID">
+        <input id="rcEmoji" value="❤️" placeholder="الإيموجي" style="margin-top:8px">
+        <button class="btn" style="margin-top:10px" onclick="reactChannel()">تفاعل</button>
+        <div id="rcBox" class="sub" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
         <label>الشكاوي (من الواتساب ومن الموقع)</label>
         <button class="btn ghost" onclick="loadFeedback('complaints')">عرض الشكاوي</button>
         <div id="fbBox" class="sub" style="margin-top:10px"></div>
@@ -388,31 +382,6 @@ const API = location.origin; // نفس السيرفر اللي فتحت منو �
 const $ = id => document.getElementById(id);
 setTimeout(() => $('splash').classList.add('hide'), 2900);
 counters();
-
-/* ===== الألوان بتتغير كل 7 ثواني (الخلفية والكروت والأزرار) ===== */
-const PALETTES = [
-  // بنفسجي + بني
-  { p: "#8b5cf6", b: "#a0692c", bg: "#0b0716", card: "#15102a" },
-  // أزرق + أخضر
-  { p: "#38bdf8", b: "#22c55e", bg: "#06121a", card: "#0c2030" },
-  // بني + أزرق
-  { p: "#a0692c", b: "#38bdf8", bg: "#120d08", card: "#1f160e" },
-  // برتقالي + أزرق
-  { p: "#f97316", b: "#38bdf8", bg: "#120a06", card: "#24150c" },
-  // أصفر + أخضر
-  { p: "#facc15", b: "#22c55e", bg: "#10120a", card: "#1e200e" }
-];
-let palIdx = 0;
-function applyPalette(i){
-  const c = PALETTES[i], root = document.documentElement.style;
-  root.setProperty("--p", c.p);
-  root.setProperty("--b", c.b);
-  root.setProperty("--bg", c.bg);
-  root.setProperty("--card", c.card);
-}
-applyPalette(0);
-setInterval(() => { palIdx = (palIdx + 1) % PALETTES.length; applyPalette(palIdx); }, 7000);
-
 
 function go(p){
   document.querySelectorAll('.page').forEach(e => e.classList.toggle('on', e.id === p));
@@ -570,7 +539,7 @@ async function devLogin(fieldId){
 }
 function applyRole(role){
   $('assCard').style.display = role === 'main' ? 'block' : 'none';
-  $('pwCard').style.display = role === 'main' ? 'block' : 'none';
+  $('pwCard').style.display = 'block';
   if(role === 'main') loadAssistants();
 }
 async function loadAssistants(){
@@ -612,6 +581,48 @@ async function addAssistant(){
     $('assName').value = ''; $('assPass').value = '';
     devMsg('اتضاف المطور المساعد ✅');
     loadAssistants();
+  }catch(e){ devMsg(e.message); }
+}
+async function loadSubbots(){
+  devMsg('');
+  try{
+    const rows = await dev('/api/developer/subbots');
+    const box = $('subBox');
+    box.innerHTML = '';
+    if(!rows.length){ box.className = 'sub'; box.textContent = 'ما في بوتات فرعية'; return; }
+    box.className = '';
+    rows.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'assrow';
+      const info = document.createElement('span');
+      info.style.direction = 'ltr';
+      info.textContent = r.phone + ' — ' + r.status + ' — ' + r.messages + ' رسالة';
+      const btn = document.createElement('button');
+      btn.className = 'btn ghost';
+      btn.style.cssText = 'width:auto;padding:6px 12px;font-size:13px';
+      btn.textContent = 'قطع الاتصال';
+      btn.onclick = () => disconnectSubbot(r.phone);
+      row.append(info, btn);
+      box.appendChild(row);
+    });
+  }catch(e){ devMsg(e.message); }
+}
+async function disconnectSubbot(phone){
+  devMsg('');
+  try{
+    await dev('/api/developer/subbots/disconnect', { method: 'POST', body: JSON.stringify({ phone }) });
+    devMsg('اتقطع الاتصال ✅');
+    loadSubbots();
+  }catch(e){ devMsg(e.message); }
+}
+async function reactChannel(){
+  devMsg(''); $('rcBox').textContent = '';
+  const link = $('rcLink').value.trim(), emoji = $('rcEmoji').value.trim() || '❤️';
+  try{
+    const d = await dev('/api/developer/react', { method: 'POST', body: JSON.stringify({ link, emoji }) });
+    const ok = d.results.filter(r => r.ok).length;
+    fillList($('rcBox'), [`القناة: ${d.code} | الإيموجي: ${d.emoji} | نجح: ${ok} من ${d.results.length}`,
+      ...d.results.map(r => (r.ok ? '✅ ' : '❌ ') + r.phone + (r.ok ? '' : ' — ' + r.err))]);
   }catch(e){ devMsg(e.message); }
 }
 async function loadFeedback(kind){
@@ -715,4 +726,4 @@ async function loadNumbers(){
 }
 </script>
 </body>
-        </html>
+  </html>
