@@ -1,8 +1,9 @@
 // plugins/soon.js — أوامر القائمة اللي لسة ما اتكتبت
-// الأوامر الشغالة موجودة في plugins/admin.js و game.js و group.js.
+// الأوامر الشغالة موجودة في plugins/admin/ و game.js و group.js.
 // أي أمر من القائمة الكاملة مش شغال، البوت يرد عليه "قريب إن شاء الله".
 
 const FULL = [
+  "ملصق صوت",
   "طرد",
   "حظر",
   "فك الحظر",
@@ -187,7 +188,6 @@ const FULL = [
   "رسالة القروب",
   "صندوق الاقتراحات",
   "اقتراح",
-  "تصويت",
   "إنشاء تصويت",
   "جدول القروب",
   "إعلانات القروب",
@@ -207,19 +207,54 @@ const FULL = [
   "ضيف اليوم",
   "عضو الأسبوع",
   "تقييم القروب",
-  "نشاط الأعضاء"
+  "نشاط الأعضاء",
+  "ستيكر",
+  "ملصق",
+  "استيكر",
+  "ملصق متحرك",
+  "ستيكر متحرك",
+  "صورة لستيكر",
+  "فيديو لستيكر",
+  "جيف لستيكر",
+  "كتابة لستيكر",
+  "نص لستيكر",
+  "ايموجي لستيكر",
+  "قص",
+  "تغيير الحجم",
+  "إزالة الخلفية",
+  "خلفية شفافة",
+  "إضافة نص",
+  "إضافة ايموجي",
+  "إطار",
+  "دمج",
+  "قلب",
+  "تدوير",
+  "حفظ ستيكر",
+  "حذف ستيكر",
+  "ستيكراتي",
+  "حزمة ستيكر",
+  "اسم الحزمة",
+  "معلومات ستيكر",
+  "ميم لستيكر",
+  "لوجو لستيكر",
+  "رمز لستيكر",
+  "ملصق عشوائي",
+  "ستيكر اليوم"
 ];
 
 let implemented = new Set();
+// كل ملف في try لوحده، عشان فشل ملف واحد ما يخلي كل الأوامر تتقفل
+for (const file of ["./admin/members", "./admin/settings", "./group", "./game"]) {
+  try {
+    for (const n of (require(file).commands || [])) implemented.add(n);
+  } catch (e) {
+    console.error("SOON LOAD ERROR", file, e.message);
+  }
+}
 try {
-  const names = [
-    ...(require("./admin").commands || []),
-    ...(require("./group").commands || []),
-    ...(require("./game").commands || [])
-  ];
-  implemented = new Set(names);
+  for (const p of require("./stickers")) for (const n of (p.commands || [])) implemented.add(n);
 } catch (e) {
-  console.error("SOON LOAD ERROR", e.message);
+  console.error("SOON LOAD ERROR stickers", e.message);
 }
 
 const pending = FULL.filter(n => !implemented.has(n));
