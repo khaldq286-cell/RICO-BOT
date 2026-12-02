@@ -1,11 +1,12 @@
 // plugins/subbots/manage.js — إدارة البوتات الفرعية في RICO BOT
 //
 // الأوامر:
-//   .بوتات                       قائمة البوتات الفرعية وحالتها
+//   .معلومات بوتي               معلومات البوت الفرعي بتاعك
+//   .متين ربط رقمو              تاريخ ربط رقمك
 //   .احصائيات_فرعي               إحصائيات مختصرة (مطور)
 //   .فرعي_حذف رقم | all          حذف بوت فرعي أو كلها (مطور)
 //   .فولو رابط_القناة            متابعة قناة من كل البوتات المتصلة
-//   .رياكت رابط_المنشور | ايموجي تفاعل على منشور قناة من كل البوتات المتصلة
+// (التفاعل على المنشورات بقى من لوحة المطور)
 //
 // ملاحظة: أمر الإذاعة (.اذاعه) ما موجود هنا عمداً.
 
@@ -25,28 +26,9 @@ async function showReport(ctx, statusKey, text) {
   }
 }
 
-const bots_ = {
-  name: "subbots-list",
-  category: "subbots",
-  commands: ["بوتات", "subbots"],
-  run: async ctx => {
-    const list = api()?.list() || [];
-    if (!list.length) return ctx.reply("مفيش بوتات فرعية مسجلة حالياً.");
-
-    const connected = list.filter(b => b.connected).length;
-    const rows = list.map((b, i) =>
-      `*${i + 1}.* ${b.name || "بدون اسم"}\n` +
-      `   📱 ${b.phone}\n` +
-      `   📡 ${b.connected ? "متصل 🟢" : "غير متصل 🔴"}\n` +
-      `   💬 الرسائل: ${b.messages}`
-    ).join("\n\n");
-
-    return ctx.reply(panel("البوتات الفرعية", `إجمالي: ${list.length} | متصل: ${connected}\n\n${rows}`));
-  }
-};
-
 const stats_ = {
   name: "subbots-stats",
+  hidden: true,
   category: "subbots",
   dev: true,
   commands: ["احصائيات_فرعي"],
@@ -70,6 +52,7 @@ const stats_ = {
 
 const remove_ = {
   name: "subbots-remove",
+  hidden: true,
   category: "subbots",
   dev: true,
   commands: ["فرعي_حذف"],
@@ -102,6 +85,7 @@ const remove_ = {
 
 const follow_ = {
   name: "subbots-follow",
+  hidden: true,
   category: "subbots",
   commands: ["فولو"],
   run: async ctx => {
@@ -139,46 +123,45 @@ const follow_ = {
   }
 };
 
-const react_ = {
-  name: "subbots-react",
+const senderPhone = ctx => String(ctx.sender || "").split("@")[0].replace(/\D/g, "");
+const fmtDate = t => t ? new Date(t).toLocaleString("ar-SD", { timeZone: "Africa/Khartoum" }) : "غير معروف";
+
+// .معلومات بوتي  (البوت الفرعي اللي رقمه هو رقم اللي كتب الأمر)
+const info_ = {
+  name: "subbots-info",
   category: "subbots",
-  commands: ["رياكت"],
+  commands: ["معلوماتي"],
+  match: text => /^[.!\/#]?\s*معلوماتي\s*$/.test(String(text || "").trim()),
   run: async ctx => {
-    const a = api();
-    if (!a) return ctx.reply(NO_API);
-    const body = ctx.text.replace(/^[.!\/#]\S+\s*/, "").trim();
-    if (!body) return ctx.reply("طريقة الاستخدام:\n.رياكت https://whatsapp.com/channel/CODE/ID | ❤️");
-
-    const [urlPart, emojiPart] = body.split("|").map(p => p.trim());
-    const emoji = emojiPart || "❤️";
-    const m = (urlPart || "").match(CHANNEL_RE);
-    if (!m || !m[2]) return ctx.reply("رابط غير صالح، لازم يكون رابط منشور القناة: https://whatsapp.com/channel/CODE/ID");
-    const code = m[1];
-    const serverId = m[2];
-
-    const list = a.list();
-    if (!list.length) return ctx.reply("مفيش بوتات فرعية مسجلة.");
-
-    const status = await ctx.reply(`⏳ جاري التفاعل بـ ${emoji} من ${list.length} حساب...`);
-    const results = [];
-    for (const b of list) {
-      const sock = a.socket(b.phone);
-      if (!sock) { results.push({ phone: b.phone, ok: false, err: "غير متصل" }); continue; }
-      try {
-        const meta = await sock.newsletterMetadata("invite", code);
-        await sock.newsletterReactMessage(meta.id, serverId, emoji);
-        results.push({ phone: b.phone, ok: true });
-      } catch (e) {
-        results.push({ phone: b.phone, ok: false, err: e.message });
-      }
-    }
-
-    const ok = results.filter(r => r.ok).length;
-    const details = results.map(r => (r.ok ? `✅ ${r.phone}` : `❌ ${r.phone} — ${r.err}`)).join("\n");
-    const report = panel("نتيجة التفاعل",
-      `القناة: ${code}\nالإيموجي: ${emoji}\nنجح: ${ok} | فشل: ${results.length - ok} | الإجمالي: ${results.length}\n\n${details}`);
-    await showReport(ctx, status.key, report);
+    const bot = (api()?.list() || []).find(b => b.phone === senderPhone(ctx));
+    if (!bot) return ctx.reply("رقمك ما مربوط كبوت فرعي. اكتب .تنصيب 249xxxxxxxxx");
+    return ctx.reply(panel("معلومات بوتك",
+      `الاسم: ${bot.name || "بدون اسم"}\n` +
+      `الرقم: ${bot.phone}\n` +
+      `الحالة: ${bot.connected ? "متصل 🟢" : "غير متصل 🔴"}\n` +
+      `الرسائل: ${bot.messages}\n` +
+      `تاريخ الربط: ${fmtDate(bot.linkedAt)}`
+    ));
   }
 };
 
-module.exports = [bots_, stats_, remove_, follow_, react_];
+// .قطع الاتصال 249xxxxxxxxx  (مطور بس، ومخفي من القائمة، والبوتات الفرعية بتتدار من لوحة المطور)
+const disc_ = {
+  name: "subbots-disconnect",
+  hidden: true,
+  category: "subbots",
+  dev: true,
+  commands: ["قطع الاتصال"],
+  match: text => /^[.!\/#]?\s*قطع\s+الاتصال(?:\s|$)/.test(String(text || "")),
+  run: async ctx => {
+    const a = api();
+    if (!a) return ctx.reply(NO_API);
+    const rest = String(ctx.text || "").replace(/^[.!\/#]?\s*قطع\s+الاتصال/, "");
+    const target = rest.replace(/\D/g, "");
+    if (!target) return ctx.reply("طريقة الاستخدام:\n.قطع الاتصال 249xxxxxxxxx");
+    if (!a.disconnect(target)) return ctx.reply(`مفيش بوت فرعي متصل بالرقم ${target}`);
+    return ctx.reply(panel("تم قطع الاتصال", `الرقم: ${target}`));
+  }
+};
+
+module.exports = [stats_, remove_, follow_, info_, disc_];
