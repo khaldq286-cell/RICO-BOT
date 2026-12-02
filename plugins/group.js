@@ -91,8 +91,14 @@ function targetsOf(ctx, arg) {
   return [...out];
 }
 
-const say = (ctx, text, mentions = []) =>
-  ctx.sock.sendMessage(ctx.jid, { text, mentions }, { quoted: ctx.msg });
+// واتساب لازم يستقبل الـ JID كامل (رقم@s.whatsapp.net) عشان يحول المنشن لاسم حقيقي
+// المنشن بس للأعضاء الفعليين في القروب (وبالـJID اللي واتساب عارفو)
+const say = async (ctx, text, mentions = []) => {
+  const ids = String(ctx.jid).endsWith("@g.us")
+    ? await require("../lib/mentions").groupMentions(ctx.sock, ctx.jid, mentions)
+    : [];
+  return ctx.sock.sendMessage(ctx.jid, { text, mentions: ids }, { quoted: ctx.msg });
+};
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
