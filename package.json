@@ -22,6 +22,7 @@
     "mongodb": "^6.10.0",
     "youtubei.js": "latest",
     "@tobyg74/tiktok-api-dl": "latest",
-    "btch-downloader": "4.0.7"
+    "btch-downloader": "4.0.7",
+    "ffmpeg-static": "5.2.0"
   }
 }
