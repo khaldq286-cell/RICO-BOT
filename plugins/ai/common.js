@@ -2,7 +2,7 @@
 // الملف ده ما فيهو أمر، فاللودر بيتجاهلو.
 
 const MODEL = process.env.AI_MODEL || "claude-haiku-5-5";
-const CMD_RE = /^[.!\/#](?:ai|ذكاء)(?=\s|$)/i;
+const CMD_RE = /^[.!\/#](?:ai|ذكاء|الذكاء الاصطناعي)(?=\s|$)/i;
 const MAX_INPUT = 2000;
 const MAX_OUTPUT_CHARS = 3500;
 const LINE = "── ⋅ ⋅ ── 🪻 ── ⋅ ⋅ ──";
