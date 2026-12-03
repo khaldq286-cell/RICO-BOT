@@ -1,3 +1,4 @@
+const { note } = require("../../lib/style");
 // plugins/stickers/index.js — تحويل الصورة لستيكر، والستيكر لصورة
 //   .تحويل الصورة الى ستيكر     (على صورة، أو رد على صورة)
 //   .تحويل الاستيكر الى صورة    (رد على ستيكر)
@@ -86,9 +87,9 @@ module.exports = [
     commands: ["حزمة"],
     match: text => /^[.!\/#]?\s*حزم[ةه](?:\s+.+)?$/.test(String(text || "").trim()),
     run: async ctx => {
-      if (!GIPHY_KEY) return ctx.reply("الحزم محتاجة GIPHY_API_KEY في إعدادات Render.");
+      if (!GIPHY_KEY) return ctx.reply(note("تنبيه", "الحزم محتاجة GIPHY_API_KEY في إعدادات Render."));
       const sharp = sharpOrNull();
-      if (!sharp) return ctx.reply("الحزم محتاجة مكتبة sharp، ضيفها في package.json.");
+      if (!sharp) return ctx.reply(note("تنبيه", "الحزم محتاجة مكتبة sharp، ضيفها في package.json."));
 
       const name = String((ctx.args || []).join(" ")).trim().slice(0, 50);
       await ctx.reply(name ? `جاري جلب حزمة ${name}...` : "جاري جلب حزمة عشوائية...");
@@ -106,7 +107,7 @@ module.exports = [
         catch (e) { console.error("PACK TRENDING ERROR", e.message); }
         urls = urls.sort(() => Math.random() - 0.5);
       }
-      if (!urls.length) return ctx.reply("تعذر جلب الحزمة الآن، جرب بعد شوية 🙏");
+      if (!urls.length) return ctx.reply(note("تنبيه", "تعذر جلب الحزمة الآن، جرب بعد شوية 🙏"));
 
       const list = urls.slice(0, PACK_SIZE);
       let sent = 0;
@@ -120,7 +121,7 @@ module.exports = [
           console.error("PACK ITEM ERROR", e.message);
         }
       }
-      if (!sent) return ctx.reply("ما قدرت أجيب ستيكرات الحزمة، جرب تاني بعد شوية 🙏");
+      if (!sent) return ctx.reply(note("تنبيه", "ما قدرت أجيب ستيكرات الحزمة، جرب تاني بعد شوية 🙏"));
       const head = random ? "حزمة عشوائية" : `حزمة ${name}`;
       return ctx.reply(`╭━━ ${head} ✅ ━━╮\n\n➤ ${sent}/${list.length}\n\n╰─⟡ 𝐑𝐈𝐂𝐎 𝐁𝐎𝐓 ⟡─╯`);
     }
@@ -135,7 +136,7 @@ module.exports = [
       const cmd = t.message?.imageMessage
         ? "تحويل الصورة الى ستيكر"
         : t.message?.stickerMessage ? "تحويل الاستيكر الى صورة" : null;
-      if (!cmd) return ctx.reply("رد على صورة أو ستيكر بالأمر ده.");
+      if (!cmd) return ctx.reply(note("تنبيه", "رد على صورة أو ستيكر بالأمر ده."));
       const p = module.exports.find(x => x.commands?.includes(cmd));
       return p.run({ ...ctx, text: cmd, args: [] });
     }
@@ -147,9 +148,9 @@ module.exports = [
     match: text => norm(text) === "تحويل الصوره الى ستيكر",
     run: async ctx => {
       const sharp = sharpOrNull();
-      if (!sharp) return ctx.reply("تحويل الستيكرات محتاج مكتبة sharp، ضيفها في package.json.");
+      if (!sharp) return ctx.reply(note("تنبيه", "تحويل الستيكرات محتاج مكتبة sharp، ضيفها في package.json."));
       const t = mediaTarget(ctx);
-      if (!t.message?.imageMessage) return ctx.reply("ابعت صورة مع الأمر، أو رد على صورة بيه.");
+      if (!t.message?.imageMessage) return ctx.reply(note("تنبيه", "ابعت صورة مع الأمر، أو رد على صورة بيه."));
       try {
         const buf = await download(ctx, t);
         const webp = await sharp(buf)
@@ -159,7 +160,7 @@ module.exports = [
         return ctx.sock.sendMessage(ctx.jid, { sticker: webp }, { quoted: ctx.msg });
       } catch (e) {
         console.error("STICKER MAKE ERROR", e.message);
-        return ctx.reply("ما قدرت أحول الصورة، جرب صورة تانية.");
+        return ctx.reply(note("تنبيه", "ما قدرت أحول الصورة، جرب صورة تانية."));
       }
     }
   },
@@ -170,16 +171,16 @@ module.exports = [
     match: text => ["تحويل الاستيكر الى صوره", "ملصق_صوره", "صوره_ملصق"].includes(norm(text)),
     run: async ctx => {
       const sharp = sharpOrNull();
-      if (!sharp) return ctx.reply("تحويل الستيكرات محتاج مكتبة sharp، ضيفها في package.json.");
+      if (!sharp) return ctx.reply(note("تنبيه", "تحويل الستيكرات محتاج مكتبة sharp، ضيفها في package.json."));
       const t = mediaTarget(ctx);
-      if (!t.message?.stickerMessage) return ctx.reply("رد على ستيكر بالأمر ده.");
+      if (!t.message?.stickerMessage) return ctx.reply(note("تنبيه", "رد على ستيكر بالأمر ده."));
       try {
         const buf = await download(ctx, t);
         const png = await sharp(buf).png().toBuffer();
         return ctx.sock.sendMessage(ctx.jid, { image: png, caption: "> ⦂ RICO BOT ╷" }, { quoted: ctx.msg });
       } catch (e) {
         console.error("STICKER TO IMAGE ERROR", e.message);
-        return ctx.reply("ما قدرت أحول الستيكر، جرب ستيكر تاني.");
+        return ctx.reply(note("تنبيه", "ما قدرت أحول الستيكر، جرب ستيكر تاني."));
       }
     }
   },
@@ -189,7 +190,7 @@ module.exports = [
     category: "stickers",
     commands: ["استيكر صوت"],
     match: text => /^[.!\/#]?\s*استيكر\s+صوت\s*$/.test(String(text || "").trim()),
-    run: async ctx => ctx.reply("اعمل ريبلاي للفيديو واكتب .استيكر صوت عادي"),
+    run: async ctx => ctx.reply(note("تنبيه", "اعمل ريبلاي للفيديو واكتب .استيكر صوت عادي")),
   },
   {
     // .استيكر صوت عادي: رد على رسالة صوتية، ويرجعها كرسالة صوتية (PTT)
@@ -201,13 +202,13 @@ module.exports = [
       const t = mediaTarget(ctx);
       const v = t.message?.videoMessage;
       const a = t.message?.audioMessage;
-      if (!v && !a) return ctx.reply("رد على فيديو واكتب .استيكر صوت عادي");
+      if (!v && !a) return ctx.reply(note("تنبيه", "رد على فيديو واكتب .استيكر صوت عادي"));
       if (a) {
         const buf = await download(ctx, t);
         return ctx.sock.sendMessage(ctx.jid, { audio: buf, mimetype: a.mimetype || "audio/ogg; codecs=opus", ptt: true }, { quoted: ctx.msg });
       }
       // فيديو: نسحب الصوت منو ونرجعو كرسالة صوتية
-      if (!FFMPEG) return ctx.reply("ما قدرت أحول الفيديو، ffmpeg مش متركب على السيرفر.");
+      if (!FFMPEG) return ctx.reply(note("تنبيه", "ما قدرت أحول الفيديو، ffmpeg مش متركب على السيرفر."));
       const buf = await download(ctx, t);
       const inp = tmpPath("in.mp4"), out = tmpPath("out.ogg");
       try {
@@ -229,8 +230,8 @@ module.exports = [
     run: async ctx => {
       const t = mediaTarget(ctx);
       const a = t.message?.audioMessage;
-      if (!a) return ctx.reply("رد على ستيكر الصوت واكتب .استيكر_فيديو");
-      if (!FFMPEG) return ctx.reply("ما قدرت أحول الصوت، ffmpeg مش متركب على السيرفر.");
+      if (!a) return ctx.reply(note("تنبيه", "رد على ستيكر الصوت واكتب .استيكر_فيديو"));
+      if (!FFMPEG) return ctx.reply(note("تنبيه", "ما قدرت أحول الصوت، ffmpeg مش متركب على السيرفر."));
       const buf = await download(ctx, t);
       const inp = tmpPath("in.ogg"), out = tmpPath("out.mp4");
       try {
