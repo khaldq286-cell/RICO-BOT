@@ -104,7 +104,7 @@ async function execSettings(ctx, p, meta, c) {
       if (isOn(arg)) { slot.on = true; save(); return ctx.reply(`✅ تم تشغيل ${label}.`); }
       if (isOff(arg)) { slot.on = false; save(); return ctx.reply(`⛔ تم إيقاف ${label}.`); }
       if (arg) {
-        slot.text = arg.slice(0, 500);
+        slot.text = arg.slice(0, 1500);
         slot.on = true;
         save();
         return ctx.reply(`✅ تم حفظ رسالة ${label} وتشغيلها.`);
@@ -121,7 +121,7 @@ async function execSettings(ctx, p, meta, c) {
     case "byeText": {
       const slot = p.id === "welcomeText" ? c.welcome : c.bye;
       if (!arg) return ctx.reply("اكتب النص الجديد بعد الأمر.");
-      slot.text = arg.slice(0, 500);
+      slot.text = arg.slice(0, 1500);
       save();
       return ctx.reply("✅ تم تعديل النص.");
     }
