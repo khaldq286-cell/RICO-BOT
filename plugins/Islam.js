@@ -87,6 +87,7 @@ const normalize = (s = '') =>
 const surahKeys = Object.keys(surahs)
 const rand = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
+const { box } = require("../lib/style");
 const menu = (p) => `╭─❖ 🕌 *قسم الإسلام* ❖─╮
 │
 │ ${p}اذكار الصباح
@@ -109,28 +110,28 @@ async function handle(sock, m, { text = '', from, prefix = DEFAULT_PREFIX }) {
   }
 
   if (['اذكار الصباح', 'ذكر الصباح', 'اذكار صباح'].includes(body)) {
-    await reply(`🌅 *أذكار الصباح*\n\n${morning.map((z, i) => `${i + 1}. ${z}`).join('\n\n')}\n\n_RICO BOT_`)
+    await reply(box("أذكار الصباح 🌅", `${morning.map((z, i) => `${i + 1}. ${z}`).join('\n\n')}`))
     return true
   }
 
   if (['اذكار المساء', 'ذكر المساء', 'اذكار مساء'].includes(body)) {
-    await reply(`🌙 *أذكار المساء*\n\n${evening.map((z, i) => `${i + 1}. ${z}`).join('\n\n')}\n\n_RICO BOT_`)
+    await reply(box("أذكار المساء 🌙", `${evening.map((z, i) => `${i + 1}. ${z}`).join('\n\n')}`))
     return true
   }
 
   if (['اسماء الله', 'اسماء الله الحسني', 'الاسماء الحسني', '99'].includes(body)) {
     const list = names99.map((n, i) => `${i + 1}. ${n}`).join('\n')
-    await reply(`✨ *أسماء الله الحسنى*\n\n${list}\n\n_RICO BOT_`)
+    await reply(box("أسماء الله الحسنى ✨", `${list}`))
     return true
   }
 
   if (['حديث', 'احاديث'].includes(body)) {
-    await reply(`📖 *حديث اليوم*\n\n${rand(hadiths)}\n\n_RICO BOT_`)
+    await reply(box("حديث اليوم 📖", `${rand(hadiths)}`))
     return true
   }
 
   if (['السور', 'سور'].includes(body)) {
-    await reply(`📗 *السور المتاحة*\n\n${surahKeys.map((s) => `• ${prefix}سورة ${s}`).join('\n')}`)
+    await reply(box("السور المتاحة 📗", `${surahKeys.map((s) => `• ${prefix}سورة ${s}`).join('\n')}`))
     return true
   }
 
@@ -146,7 +147,7 @@ async function handle(sock, m, { text = '', from, prefix = DEFAULT_PREFIX }) {
   }
 
   if (['اية الكرسي', 'ايه الكرسي'].includes(body)) {
-    await reply(`📗 *آية الكرسي*\n\n${surahs['اية الكرسي']}\n\n_RICO BOT_`)
+    await reply(box("آية الكرسي 📗", `${surahs['اية الكرسي']}`))
     return true
   }
 
