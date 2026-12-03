@@ -15,7 +15,8 @@
 // منشنوه أو ردوا على رسالتو. وبتقف لو في لعبة شغالة في المحادثة (global.ricoGames).
 
 const { CMD_RE, normAr, quotedText, naturalChatOn, settingsOf, writeSetting, panel } = require("./common");
-const claude = require("./claude");
+// لو GEMINI_API_KEY موجود نستخدم Gemini، وإلا Claude
+const claude = process.env.GEMINI_API_KEY ? require("./gemini") : require("./claude");
 const wikipedia = require("./wikipedia");
 const history = require("./history");
 const { TASKS, help } = require("./tasks");
