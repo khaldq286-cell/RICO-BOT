@@ -20,6 +20,7 @@
 // الجولات الشغالة بتتسجل في global.ricoGames عشان الذكاء الاصطناعي ما يبلع الإجابات.
 
 const PREFIX = /^[.!\/#]/;
+const { box, note } = require("../lib/style");
 const LINE = "── ⋅ ⋅ ── 🪻 ── ⋅ ⋅ ──";
 const PRIZE = { flag: 100, tafkeek: 100, tarkeeb: 100, quiz: 50, riddle: 75, guess: 100 };
 const TIME = { flag: 45, tafkeek: 40, tarkeeb: 40, quiz: 30, riddle: 45, guess: 90 };
@@ -81,16 +82,13 @@ const RIDDLES = [
   ["له عقربان ولا يلدغ، شنو هو؟", ["الساعة", "ساعة"]],
   ["يتبعك أينما ذهبت ولا يأكل، شنو هو؟", ["الظل", "ظل"]],
   ["شيء تملكه لكن الناس يستخدمونه أكثر منك، شنو هو؟", ["الاسم", "اسم", "اسمك"]],
-  ["شيء يمر بسرعة ولا يرجع أبداً، شنو هو؟", ["الوقت", "وقت", "الزمن"]]
+  ["شيء يمر بسرعة ولا يرجع أبداً، شنو هو؟", ["الوقت", "وقت", "الزمن"]],
+  ...require("./game/data/riddles.json"),
 ];
 
-const SHOP = [
-  { name: "⚡ البرق", price: 150 },
-  { name: "🧠 العبقري", price: 250 },
-  { name: "🦁 أسد السودان", price: 300 },
-  { name: "🐪 شيخ العرب", price: 400 },
-  { name: "👑 ملك الألعاب", price: 500 }
-];
+const { SHOP } = require("../lib/shop");
+const SECTION_OF = { "ألقاب": "title", "الالقاب": "title", "لقب": "title", "أسلحة": "weapon", "اسلحة": "weapon", "سلاح": "weapon", "ملابس": "outfit", "لبس": "outfit", "صدريات": "outfit" };
+const SECTION_NAME = { title: "🎖️ الألقاب", weapon: "🗡️ الأسلحة", outfit: "🧥 الملابس والصدريات" };
 
 const MARRY_LINES = [
   "وتفتحو مطعم فول في السوق 🍲",
@@ -112,7 +110,7 @@ const botNumber = sock => cleanNum(sock?.user?.id);
 const save = () => { if (global.saveDB) global.saveDB(); };
 const rand = arr => arr[Math.floor(Math.random() * arr.length)];
 const tag = jid => "@" + cleanNum(jid);
-const panel = (title, body) => `*⪩ ${title} ↯ •*\n${LINE}\n\n${body}\n\n${LINE}\n> ⦂ RICO BOT ╷`;
+const panel = (title, body) => box(title, body);
 
 const normBase = s =>
   String(s || "")
@@ -406,13 +404,13 @@ async function playRate(ctx) {
 }
 
 async function playMarry(ctx) {
-  if (!ctx.jid.endsWith("@g.us")) return ctx.reply("لعبة الزواج في القروبات بس 👥");
+  if (!ctx.jid.endsWith("@g.us")) return ctx.reply(note("تنبيه", "لعبة الزواج في القروبات بس 👥"));
 
   let meta;
   try { meta = await ctx.sock.groupMetadata(ctx.jid); } catch { meta = null; }
   const me = [botNumber(ctx.sock), cleanNum(ctx.sock.user?.lid)];
   const members = (meta?.participants || []).map(p => p.id).filter(id => id && !me.includes(cleanNum(id)));
-  if (members.length < 2) return ctx.reply("القروب محتاج عضوين على الأقل.");
+  if (members.length < 2) return ctx.reply(note("تنبيه", "القروب محتاج عضوين على الأقل."));
 
   const [bride, groom] = shuffle(members);
   await animateThenShow(ctx, "جاري البحث عن الزوجين 💍",
@@ -437,24 +435,43 @@ async function showTop(ctx) {
     .sort((a, b) => b.rc - a.rc)
     .slice(0, 10);
 
-  if (!list.length) return ctx.reply("ما في لاعبين لسه، ابدأ لعبة واربح أول RC 🎮");
+  if (!list.length) return ctx.reply(note("تنبيه", "ما في لاعبين لسه، ابدأ لعبة واربح أول RC 🎮"));
 
   const lines = list.map((u, i) =>
     `⦑ ${i + 1} ⦒ ⦂ ${tag(u.jid)}${u.title ? " " + u.title : ""} — ${u.rc} RC`);
   await say(ctx, panel("المتصدرين 🏆", lines.join("\n")), list.map(u => u.jid));
 }
 
-async function showShop(ctx) {
-  const list = SHOP.map((it, i) => `⦑ ${i + 1} ⦒ ⦂ ${it.name} — ${it.price} RC`).join("\n");
-  await ctx.reply(panel("متجر RICO 🛒", `${list}\n\nللشراء اكتب: .شراء رقم\nمثال: .شراء 2`));
+async function showShop(ctx, arg) {
+  const key = String(arg || "").trim();
+  const cat = SECTION_OF[key];
+  if (!cat) {
+    const counts = Object.keys(SECTION_NAME).map(c => `• ${SECTION_NAME[c]}: ${SHOP.filter(i => i.type === c).length}`).join("\n");
+    return ctx.reply(panel("متجر RICO 🛒", `${counts}\n\nاكتب .متجر ألقاب أو .متجر اسلحة أو .متجر ملابس\nللشراء اكتب: .شراء رقم`));
+  }
+  const rows = SHOP.map((it, i) => ({ it, n: i + 1 })).filter(r => r.it.type === cat)
+    .map(r => `⦑ ${r.n} ⦒ ⦂ ${r.it.name} — ${r.it.price} RC`).join("\n");
+  const first = SHOP.findIndex(i => i.type === cat) + 1;
+  await ctx.reply(panel(SECTION_NAME[cat], `${rows}\n\nللشراء اكتب: .شراء رقم\nمثال: .شراء ${first}`));
 }
 
 async function buyItem(ctx, arg) {
   const n = parseInt(arg, 10);
   const item = SHOP[n - 1];
-  if (!item) return ctx.reply("اكتب رقم من القائمة، مثال: .شراء 2\n(.متجر عشان تشوف القائمة)");
+  if (!item) return ctx.reply(note("تنبيه", "اكتب رقم من القائمة، مثال: .شراء 2\n(.متجر عشان تشوف القائمة)"));
 
   const u = userOf(ctx.sock, ctx.sender, playerJid(ctx));
+  if (item.type !== "title") {
+    u.owned ||= [];
+    if (u.owned.includes(item.name)) return ctx.reply(note("تنبيه", `${item.name} عندك أصلاً`));
+    if (u.rc < item.price) {
+      return ctx.reply(`رصيدك ما كفاية 😅\nمحتاج ${item.price} RC وعندك ${u.rc} RC.`);
+    }
+    u.rc -= item.price;
+    u.owned.push(item.name);
+    save();
+    return ctx.reply(`✅ مبروك! اشتريت ${item.name}\n💰 رصيدك الآن: ${u.rc} RC`);
+  }
   if (u.titles.includes(item.name)) {
     u.title = item.name;
     save();
@@ -530,21 +547,21 @@ async function handleCommand(ctx, p) {
   if (p.cmd === "زواج") return playMarry(ctx);
   if (p.cmd === "نقاط" || p.cmd === "رصيدي") return showProfile(ctx);
   if (p.cmd === "متصدرين") return showTop(ctx);
-  if (p.cmd === "متجر") return showShop(ctx);
+  if (p.cmd === "متجر") return showShop(ctx, p.arg);
   if (p.cmd === "شراء") return buyItem(ctx, p.arg);
 
   if (p.cmd === "انهاء") {
     const r = rounds.get(key);
-    if (!r) return ctx.reply("ما في جولة شغالة الآن.");
+    if (!r) return ctx.reply(note("تنبيه", "ما في جولة شغالة الآن."));
     const allowed = !ctx.jid.endsWith("@g.us") || ctx.isAdmin || (await isGroupAdmin(ctx));
-    if (!allowed) return ctx.reply("إنهاء الجولة للأدمن بس 🔒");
+    if (!allowed) return ctx.reply(note("تنبيه", "إنهاء الجولة للأدمن بس 🔒"));
     endRound(key);
     return ctx.reply(`🛑 تم إنهاء الجولة.\n✅ الإجابة كانت: ${r.reveal}`);
   }
 
   // ألعاب الجولات
   if (rounds.has(key)) {
-    return ctx.reply("في جولة شغالة في المحادثة دي 🎯 جاوب عليها أول، أو الأدمن يكتب .انهاء");
+    return ctx.reply(note("تنبيه", "في جولة شغالة في المحادثة دي 🎯 جاوب عليها أول، أو الأدمن يكتب .انهاء"));
   }
   await PLAY[p.cmd](ctx);
 }
@@ -588,7 +605,7 @@ const base = {
       }
     } catch (e) {
       console.error("GAMES ERROR", e.message);
-      await ctx.reply("حصل خطأ في اللعبة، جرب تاني.").catch(() => {});
+      await ctx.reply(note("تنبيه", "حصل خطأ في اللعبة، جرب تاني.")).catch(() => {});
     }
   }
 };
@@ -672,7 +689,7 @@ const pick = arr => arr[RAND(arr.length)];
 const cleanNum = v => String(v || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 const botNumber = sock => cleanNum(sock?.user?.id);
 const tag = jid => "@" + cleanNum(jid);
-const panel = (title, body) => `*⪩ ${title} ↯ •*\n${LINE}\n\n${body}\n\n${LINE}\n> ⦂ RICO BOT ╷`;
+const panel = (title, body) => box(title, body);
 
 const normBase = s =>
   String(s || "").toLowerCase()
@@ -958,7 +975,7 @@ const extraModule = {
       if (p) {
         if (INSTANT[p.cmd]) return await INSTANT[p.cmd](ctx, p.arg);
         if (rounds.has(rkey(ctx))) {
-          return ctx.reply("في جولة شغالة في المحادثة دي 🎯 جاوب عليها أول.");
+          return ctx.reply(note("تنبيه", "في جولة شغالة في المحادثة دي 🎯 جاوب عليها أول."));
         }
         return await GAMES[p.cmd](ctx);
       }
@@ -970,7 +987,7 @@ const extraModule = {
       if (res.correct) return await award(ctx, r);
     } catch (e) {
       console.error("GAMES-EXTRA ERROR", e.message);
-      await ctx.reply("حصل خطأ في اللعبة، جرب تاني.").catch(() => {});
+      await ctx.reply(note("تنبيه", "حصل خطأ في اللعبة، جرب تاني.")).catch(() => {});
     }
   }
 };
