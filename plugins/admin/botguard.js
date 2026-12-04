@@ -63,14 +63,40 @@ async function guard(ctx) {
   await sock.sendMessage(jid, { text, mentions: [sender] }, { quoted: msg }).catch(() => {});
 }
 
-// .فحص في القروب: يعرض الحسابات اللي بعتت رسايل بشكل البوت (من وقت تشغيل الحماية)
+// الحسابات اللي عندها أجهزة مربوطة زيادة (جهاز رقمو أكبر من 0). ممكن يكون بوت أو واتساب ويب/ديسكتوب
+async function linkedSuspects(sock, jids) {
+  if (typeof sock.getUSyncDevices !== "function") return { ok: false, list: [] };
+  try {
+    const devs = await Promise.race([
+      sock.getUSyncDevices(jids, true, false),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 20000)),
+    ]);
+    const set = new Set();
+    for (const d of devs || []) {
+      const user = cleanNum(d.user || d.jid);
+      const dev = Number(d.device ?? String(d.jid || "").split(":")[1]?.split("@")[0] ?? 0);
+      if (user && dev > 0) set.add(user);
+    }
+    return { ok: true, list: [...set] };
+  } catch (e) {
+    console.error("BOTGUARD DEVICES ERROR", e.message);
+    return { ok: false, list: [] };
+  }
+}
+
+// .فحص في القروب: يعرض الحسابات المربوطة (بالأجهزة، أو اللي بعتت رسايل بشكل البوت)
 async function scanGroup(ctx) {
   const { sock, jid } = ctx;
   await sock.sendMessage(jid, { text: "🔍 *_جـاري فحص القـروب_*" }, { quoted: ctx.msg }).catch(() => {});
   const c = cfg(sock, jid);
-  const suspects = Object.entries(c.botSeen || {})
-    .filter(([, n]) => n >= HITS_NEEDED)
-    .map(([num]) => `${num}@s.whatsapp.net`);
+  const meta = await sock.groupMetadata(jid).catch(() => null);
+  const jids = (meta?.participants || []).map(p => p.id).filter(Boolean);
+  const dev = await linkedSuspects(sock, jids);
+  const nums = new Set([
+    ...Object.entries(c.botSeen || {}).filter(([, n]) => n >= HITS_NEEDED).map(([num]) => num),
+    ...dev.list,
+  ]);
+  const suspects = [...nums].map(num => `${num}@s.whatsapp.net`);
 
   if (!suspects.length) {
     return sock.sendMessage(jid, { text: "✅ ما لقيت أي حساب مربوط ببوت في القروب." }, { quoted: ctx.msg });
