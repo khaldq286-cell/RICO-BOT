@@ -37,15 +37,21 @@ async function execMembers(ctx, p, meta, c) {
     case "kick": {
       const targets = resolveAll(meta, getTargets(ctx, arg));
       if (!targets.length) return ctx.reply("منشن العضو أو رد على رسالتو.");
-      let res;
-      try {
-        res = await sock.groupParticipantsUpdate(jid, targets, "remove");
-      } catch (e) {
-        console.error("KICK ERROR", e.message);
-        return ctx.reply(`ما قدرت أطرد العضو: ${e.message}`);
+      // نطرد، ونتأكد من القروب نفسو. لو لسه موجود نعيد المحاولة مرة وحدة قبل ما نقول فشل
+      let pending = targets;
+      for (let attempt = 1; attempt <= 2 && pending.length; attempt++) {
+        try {
+          await sock.groupParticipantsUpdate(jid, pending, "remove");
+        } catch (e) {
+          console.error("KICK ERROR", e.message);
+          if (attempt === 2) return ctx.reply(`ما قدرت أطرد العضو: ${e.message}`);
+        }
+        await new Promise(r => setTimeout(r, 1500));
+        const cur = await sock.groupMetadata(jid).catch(() => null);
+        if (cur) pending = pending.filter(t => (cur.participants || []).some(p => p.id === t || idsOf(p).includes(cleanNum(t))));
+        else pending = [];
       }
-      const okCount = (res || []).filter(r => String(r.status) === "200").length;
-      if (!okCount) return ctx.reply("ما قدرت أطرد العضو، تأكد إن البوت أدمن وإن العضو مش أدمن 🙏");
+      if (pending.length) return ctx.reply("ما قدرت أطرد العضو، تأكد إن البوت أدمن وإن العضو مش أدمن 🙏");
       const by = ctx.msg.key.participant || `${ctx.sender}@s.whatsapp.net`;
       return say(ctx, `🚫 تم طرد ${targets.map(tag).join(" ")} من القروب بواسطة ${tag(by)}`, [...targets, by]);
     }
