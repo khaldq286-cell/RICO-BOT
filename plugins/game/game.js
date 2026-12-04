@@ -365,7 +365,7 @@ async function editMsg(ctx, key, text, mentions) {
   }
 }
 
-// بتشتغل في حوالي 65 ثانية: 10 تعديلات، وآخر تعديل هو النتيجة
+// بتشتغل في حوالي 30 ثانية: 3 تعديلات، وآخر تعديل هو النتيجة
 async function animateThenShow(ctx, title, finalText, mentions = []) {
   let sent = null;
   try {
@@ -376,11 +376,11 @@ async function animateThenShow(ctx, title, finalText, mentions = []) {
   const key = sent?.key;
   if (!key) return say(ctx, finalText, mentions);
 
-  for (let p = 10; p <= 90; p += 10) {
-    await sleepMs(6500);
+  for (const p of [25, 50, 75]) {
+    await sleepMs(7000);
     await editMsg(ctx, key, loadingFrame(title, p), mentions);
   }
-  await sleepMs(6500);
+  await sleepMs(7000);
   if (!(await editMsg(ctx, key, finalText, mentions))) return say(ctx, finalText, mentions);
 }
 
