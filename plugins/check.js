@@ -30,6 +30,8 @@ module.exports = {
   commands: ["فحص"],
   match: text => /^[.!\/#]?\s*فحص\s*$/.test(String(text || "").trim()),
   run: async ctx => {
+    // في القروب بدون ريبلاي: فحص القروب (البوتات)، وبالريبلاي: معلومات المستخدم الآخر
+    if (ctx.isGroup && !quotedInfo(ctx.msg)) return require("./admin/botguard").scanGroup(ctx);
     const me = ctx.sock?.user || {};
     const user = ctx.msg?.pushName || "غير معروف";
     const botName = me.name || "غير معروف";
