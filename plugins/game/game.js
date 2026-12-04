@@ -349,6 +349,9 @@ async function playGuess(ctx) {
 
 const sleepMs = ms => new Promise(r => setTimeout(r, ms));
 
+// اسم الرسالة وهي بتحمّل (نفس العنوان في التقييم والزواج والحب)
+const SEARCH_TITLE = "جاري البحث عن زوجين 💞";
+
 // نفس الرسالة بتتعدل خطوة خطوة لحد ما توصل 100%، وبعدين النتيجة كلها في نفس الرسالة
 const loadingFrame = (title, p) => {
   const filled = Math.round(p / 10);
@@ -365,7 +368,7 @@ async function editMsg(ctx, key, text, mentions) {
   }
 }
 
-// بتشتغل في حوالي 30 ثانية: 3 تعديلات، وآخر تعديل هو النتيجة
+// بتشتغل حوالي 22 ثانية: كل ثانيتين تعديل، الخط يوصل 100% في 20 ثانية، وبعدها النتيجة
 async function animateThenShow(ctx, title, finalText, mentions = []) {
   let sent = null;
   try {
@@ -376,11 +379,11 @@ async function animateThenShow(ctx, title, finalText, mentions = []) {
   const key = sent?.key;
   if (!key) return say(ctx, finalText, mentions);
 
-  for (const p of [25, 50, 75]) {
-    await sleepMs(7000);
+  for (let p = 10; p <= 100; p += 10) {
+    await sleepMs(2000);
     await editMsg(ctx, key, loadingFrame(title, p), mentions);
   }
-  await sleepMs(7000);
+  await sleepMs(2000);
   if (!(await editMsg(ctx, key, finalText, mentions))) return say(ctx, finalText, mentions);
 }
 
@@ -395,12 +398,37 @@ async function playRate(ctx) {
   const maleBar = on.repeat(m) + off.repeat(10 - m);
   const femaleBar = off.repeat(10 - f) + on.repeat(f);
 
-  await animateThenShow(ctx, "جاري التقييم 📊",
+  await animateThenShow(ctx, SEARCH_TITLE,
     `*⪩ تقييم ${tag(target)} ↯ •*\n${LINE}\n\n` +
     `مـعدل الـذڪـورة ${male}%\n${maleBar}\n\n` +
     `مـعدل الانـــوثـة ${female}%\n${femaleBar}\n\n` +
-    `مـلاحظة يا جماعة نحن نلعب بس 🦧`,
+    `يا جماعة نحن نهزر بس 🦧`,
     [target]);
+}
+
+// لعبة الحب: نسبة الحب بين اتنين + رسالة حب
+const LOVE_LINES = [
+  "الحب ده ما بيتقاس بالأرقام، بس الضحكة الحلوة دي تستاهل 💕",
+  "ربنا يجمعكم في الخير، والقلوب تعرف طريقها 💞",
+  "الحب حلو لما يكون في قلبين صاحين 🌹",
+  "ابتسامة واحدة بتكفي تبدأ قصة حلوة 😊",
+  "لو الحب صادق، كل شي بيمشي زي ما تحب 💖"
+];
+
+async function playLove(ctx) {
+  const target = getTarget(ctx);
+  const me = playerJid(ctx);
+  if (!target || target === me) return ctx.reply(note("تنبيه", "منشن الزول الكلام معاه: .حب @"));
+  const percent = Math.floor(Math.random() * 101);
+  const filled = Math.round(percent / 10);
+  const bar = "❤️".repeat(filled) + "🤍".repeat(10 - filled);
+
+  await animateThenShow(ctx, SEARCH_TITLE,
+    `*⪩ نسبة الحب ❤️ ↯ •*\n${LINE}\n\n` +
+    `${tag(me)} ❤️ ${tag(target)}\n\n` +
+    `نسبة الحب ${percent}%\n${bar}\n\n` +
+    `${rand(LOVE_LINES)}`,
+    [me, target]);
 }
 
 async function playMarry(ctx) {
@@ -413,10 +441,11 @@ async function playMarry(ctx) {
   if (members.length < 2) return ctx.reply(note("تنبيه", "القروب محتاج عضوين على الأقل."));
 
   const [bride, groom] = shuffle(members);
-  await animateThenShow(ctx, "جاري البحث عن الزوجين 💍",
+  const jokes = shuffle(MARRY_LINES).slice(0, 3).map(j => `• ${j}`).join("\n");
+  await animateThenShow(ctx, SEARCH_TITLE,
     `*⪩ مراسم الزواج 💍 ↯ •*\n${LINE}\n\n` +
     `العـروس 👰\n${tag(bride)}\n\nالعـريس 🤵\n${tag(groom)}\n\n${LINE}\n` +
-    `مبـروك لـيكو ان شاء الله تولدو 100طفل 👶\n${rand(MARRY_LINES)}`,
+    `مبـروك لـيكو ان شاء الله تولدو 100طفل 👶\n\n${jokes}`,
     [bride, groom]);
 }
 
