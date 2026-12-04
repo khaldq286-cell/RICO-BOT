@@ -16,42 +16,39 @@ const COOLDOWN_MS = 20 * 1000; // لكل زول
 
 const CMD_RE = /^[.!\/#](?:[اإأ]يديت|[اإأ]ديت|edit)(?=\s|$)/i;
 
+// البوت بيستنى لحد دقيقة ونص يجيب الفيديوهات: بيعيد البحث كل 8 ثواني لحد ما يكمل 4 أو الوقت يخلص
 async function gather(name) {
+  const WAIT_MS = 90 * 1000;
+  const RETRY_MS = 8 * 1000;
+  const deadline = Date.now() + WAIT_MS;
   const queries = queriesFor(name);
   const errors = [];
-  const main = PROVIDERS.filter(p => !p.fallback);
-  const extra = PROVIDERS.filter(p => p.fallback);
-
-  // المصادر الأساسية بتتبحث في نفس الوقت
-  const results = await Promise.all(
-    main.map(async p => {
-      try {
-        return await p.search(queries);
-      } catch (e) {
-        errors.push(p.id);
-        console.error(`EDIT SEARCH ERROR (${p.id})`, e.message);
-        return [];
-      }
-    })
-  );
-
   const seen = new Set();
-  const list = shuffle(results.flat()).filter(v => {
-    const key = v.url || v.yt;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const list = [];
 
-  // المصادر الاحتياطية بس لو النتائج ناقصة
-  for (const p of extra) {
-    if (list.length >= WANTED) break;
-    try {
-      list.push(...(await p.search(queries)));
-    } catch (e) {
-      errors.push(p.id);
-      console.error(`EDIT SEARCH ERROR (${p.id})`, e.message);
+  for (;;) {
+    const results = await Promise.all(
+      PROVIDERS.map(async p => {
+        try {
+          return await p.search(queries);
+        } catch (e) {
+          errors.push(p.id);
+          console.error(`EDIT SEARCH ERROR (${p.id})`, e.message);
+          return [];
+        }
+      })
+    );
+
+    for (const v of shuffle(results.flat())) {
+      const key = v.url || v.yt;
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      list.push(v);
     }
+
+    if (list.length >= WANTED) break;
+    if (Date.now() + RETRY_MS >= deadline) break;
+    await sleep(RETRY_MS);
   }
 
   const failed = !list.length && errors.length > 0;
