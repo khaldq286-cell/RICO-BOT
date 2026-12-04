@@ -4,6 +4,24 @@ const { ALL_NAMES, ANTI_NAMES, DEFAULT_BYE, DEFAULT_WELCOME, JOIN_CHECK_MS, LINE
 
 const MEMBER_IDS = new Set(["kick", "ban", "unban", "banList", "mute", "unmute", "muteList", "warn", "unwarn", "warns", "clearWarns", "promote", "demote", "admins", "memberInfo", "memberAct"]);
 
+// يحول الهدف للـJID اللي القروب عارفو (الرقم أو LID) عشان الطرد والكتم يشتغلو
+function resolveAll(meta, targets) {
+  const byNum = new Map();
+  for (const p of meta.participants || []) for (const x of idsOf(p)) byNum.set(x, p.id);
+  return [...new Set(targets.map(t => byNum.get(cleanNum(t)) || t))];
+}
+
+// كل الأرقام اللي ممكن تجي في الرسايل للعضو (رقم وLID) عشان الكتم يطابق
+function memberNums(meta, targets) {
+  const out = new Set();
+  for (const t of resolveAll(meta, targets)) {
+    out.add(cleanNum(t));
+    const p = (meta.participants || []).find(x => x.id === t);
+    if (p) idsOf(p).forEach(x => out.add(x));
+  }
+  return [...out].filter(Boolean);
+}
+
 async function execMembers(ctx, p, meta, c) {
   const { sock, jid } = ctx;
   const arg = p.arg;
@@ -17,9 +35,15 @@ async function execMembers(ctx, p, meta, c) {
 
   switch (p.id) {
     case "kick": {
-      const targets = getTargets(ctx, arg);
+      const targets = resolveAll(meta, getTargets(ctx, arg));
       if (!targets.length) return ctx.reply("منشن العضو أو رد على رسالتو.");
-      const res = await sock.groupParticipantsUpdate(jid, targets, "remove");
+      let res;
+      try {
+        res = await sock.groupParticipantsUpdate(jid, targets, "remove");
+      } catch (e) {
+        console.error("KICK ERROR", e.message);
+        return ctx.reply(`ما قدرت أطرد العضو: ${e.message}`);
+      }
       const okCount = (res || []).filter(r => String(r.status) === "200").length;
       if (!okCount) return ctx.reply("ما قدرت أطرد العضو، تأكد إن البوت أدمن وإن العضو مش أدمن 🙏");
       const by = ctx.msg.key.participant || `${ctx.sender}@s.whatsapp.net`;
@@ -52,8 +76,7 @@ async function execMembers(ctx, p, meta, c) {
     case "mute": {
       const targets = getTargets(ctx, arg);
       if (!targets.length) return ctx.reply("منشن العضو أو رد على رسالتو.");
-      const nums = targets.map(cleanNum);
-      for (const n of nums) if (!c.muted.includes(n)) c.muted.push(n);
+      for (const n of memberNums(meta, targets)) if (!c.muted.includes(n)) c.muted.push(n);
       save();
       return say(ctx, `🔇 تم كتم ${targets.map(tag).join(" ")}، رسايلو بتتحذف.`, targets);
     }
@@ -61,7 +84,7 @@ async function execMembers(ctx, p, meta, c) {
     case "unmute": {
       const targets = getTargets(ctx, arg);
       if (!targets.length) return ctx.reply("منشن العضو أو رد على رسالتو.");
-      const nums = targets.map(cleanNum);
+      const nums = memberNums(meta, targets);
       c.muted = c.muted.filter(n => !nums.includes(n));
       save();
       return say(ctx, `🔊 تم فك الكتم عن ${targets.map(tag).join(" ")}`, targets);
