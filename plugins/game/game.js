@@ -557,7 +557,7 @@ const PLAY = {
   "تخمين": playGuess
 };
 
-const OTHER = new Set(["العاب", "تقييم", "زواج", "نقاط", "رصيدي", "متصدرين", "متجر", "شراء", "انهاء"]);
+const OTHER = new Set(["العاب", "تقييم", "زواج", "حب", "نقاط", "رصيدي", "متصدرين", "متجر", "شراء", "انهاء"]);
 
 function parse(text) {
   const t = String(text || "").trim();
@@ -574,6 +574,7 @@ async function handleCommand(ctx, p) {
   if (p.cmd === "العاب") return ctx.reply(gamesMenu());
   if (p.cmd === "تقييم") return playRate(ctx);
   if (p.cmd === "زواج") return playMarry(ctx);
+  if (p.cmd === "حب") return playLove(ctx);
   if (p.cmd === "نقاط" || p.cmd === "رصيدي") return showProfile(ctx);
   if (p.cmd === "متصدرين") return showTop(ctx);
   if (p.cmd === "متجر") return showShop(ctx, p.arg);
@@ -604,7 +605,7 @@ const base = {
   // للعرض في قائمة .اوامر
   commands: [
     "العاب", "علم", "تفكيك", "تركيب", "سؤال", "لغز", "تخمين",
-    "تقييم", "زواج", "نقاط", "متصدرين", "متجر", "شراء"
+    "تقييم", "زواج", "حب", "نقاط", "متصدرين", "متجر", "شراء"
   ],
 
   match(text, ctx) {
