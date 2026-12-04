@@ -264,7 +264,7 @@ const pending = FULL.filter(n => !implemented.has(n) && !SECTION_WORDS.has(n));
 module.exports = {
   name: "soon",
   category: "other",
-  hidden: false,
+  hidden: true, // ما تظهر في الأقسام، بس لو أحد كتبها يرد "قريب"
   commands: pending,
   async run(ctx) {
     return ctx.reply("🛠️ الأمر ده لسة ما اتكتب، قريب إن شاء الله.");
