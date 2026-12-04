@@ -2,6 +2,11 @@
 const S = require("../../lib/admin/shared");
 const { ALL_NAMES, ANTI_NAMES, DEFAULT_BYE, DEFAULT_WELCOME, JOIN_CHECK_MS, LINE, LINK_RE, LOG_KEEP, MAX_WARNS, MEDIA_TYPES, NAMES, NAME_KEYS, NAME_MAP, NEEDS_BOT, PENDING_MS, PREFIX, PROT_LABELS, PROT_NAMES, SPAM_LIMIT, SPAM_WINDOW, adminSet, botIsAdmin, botNumber, cfg, checkJoinRequests, cleanNum, fill, fillCfg, getTargets, hasPending, hook, idsOf, isOff, isOn, isSpam, logAction, metaOf, moderate, newCfg, normAr, panel, parse, peek, pending, pkey, protStatusText, save, say, senderIds, settingsOf, spamLog, tag, violationOf, runAdmin } = S;
 
+// سيد البوت وأرقام الأدمن العامة (من RICO_ADMIN_NUMBERS) ما بتنكتم أبداً
+const PROTECTED = new Set(
+  [...String(process.env.RICO_ADMIN_NUMBERS || "").split(/[,\s]+/), "24926041710"].map(cleanNum).filter(Boolean)
+);
+
 const MEMBER_IDS = new Set(["kick", "ban", "unban", "banList", "mute", "unmute", "muteList", "warn", "unwarn", "warns", "clearWarns", "promote", "demote", "admins", "memberInfo", "memberAct"]);
 
 // يحول الهدف للـJID اللي القروب عارفو (الرقم أو LID) عشان الطرد والكتم يشتغلو
@@ -82,9 +87,29 @@ async function execMembers(ctx, p, meta, c) {
     case "mute": {
       const targets = getTargets(ctx, arg);
       if (!targets.length) return ctx.reply("منشن العضو أو رد على رسالتو.");
-      for (const n of memberNums(meta, targets)) if (!c.muted.includes(n)) c.muted.push(n);
-      save();
-      return say(ctx, `🔇 تم كتم ${targets.map(tag).join(" ")}، رسايلو بتتحذف.`, targets);
+      // ما بنكتم الأدمن، ولا البوت نفسو، ولا سيد البوت
+      const admins = adminSet(meta);
+      const botNum = botNumber(sock);
+      const blocked = [];
+      const allowed = [];
+      for (const t of targets) {
+        const n = cleanNum(t);
+        if (n === botNum || PROTECTED.has(n)) blocked.push({ jid: t, why: n === botNum ? "me" : "owner" });
+        else if (admins.has(n)) blocked.push({ jid: t, why: "admin" });
+        else allowed.push(t);
+      }
+      if (allowed.length) {
+        for (const n of memberNums(meta, allowed)) if (!c.muted.includes(n)) c.muted.push(n);
+        save();
+      }
+      const lines = [];
+      if (allowed.length) lines.push(`🔇 تم كتم ${allowed.map(tag).join(" ")}، رسايلو بتتحذف.`);
+      for (const b of blocked) {
+        if (b.why === "me") lines.push(`🙂 ما بقدر أكتم نفسي يا ${tag(b.jid)}`);
+        else if (b.why === "owner") lines.push(`🙂 ما بقدر أكتم سيد البوت ${tag(b.jid)}`);
+        else lines.push(`🙂 ما بقدر أكتم أدمن ${tag(b.jid)}`);
+      }
+      return say(ctx, lines.join("\n"), [...allowed, ...blocked.map(b => b.jid)]);
     }
 
     case "unmute": {
