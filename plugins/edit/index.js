@@ -97,7 +97,7 @@ module.exports = {
 
     const { list, failed } = await gather(name);
     if (!list.length) {
-      return ctx.reply(failed ? "تعذر البحث الآن، جرب بعد شوية 🙏" : `ما لقيت ايديتات لـ *${name}*، جرب اسم تاني.`);
+      return ctx.reply(`ما لقيت ايديتات لـ *${name}*، جرب اسم تاني.`);
     }
 
     // نرسل المتاح بس (1 لحد 4)، والعدد في الكابشن يطابق الفيديوهات الفعلية
