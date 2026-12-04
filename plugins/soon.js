@@ -257,7 +257,9 @@ try {
   console.error("SOON LOAD ERROR stickers", e.message);
 }
 
-const pending = FULL.filter(n => !implemented.has(n));
+// أسماء الأقسام بتتعرض بالزخرفة من القائمة (مش "قريب")
+const SECTION_WORDS = new Set(["استيكر", "ستيكر"]);
+const pending = FULL.filter(n => !implemented.has(n) && !SECTION_WORDS.has(n));
 
 module.exports = {
   name: "soon",
