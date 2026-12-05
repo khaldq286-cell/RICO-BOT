@@ -1,8 +1,9 @@
 // plugins/messages/viewonce.js — قسم الرسائل: .صورة
 // المستخدم يعمل ريبلاي لصورة/فيديو "لعرض مرة واحدة" ويكتب .صورة، والبوت يبعتها ليه عادية.
-// بيشتغل للمالك وأرقام المطور بس (عشان ما أي زول يفتح صور العرض لمرة واحدة من شات غيرو).
+// متاح لأي مستخدم في البوت.
 
 const baileys = require("@whiskeysockets/baileys");
+const viewCache = require("../../lib/viewonce-cache");
 
 // يفك لفّة "لعرض مرة واحدة" عشان نوصل للصورة/الفيديو
 function unwrap(msg) {
@@ -18,8 +19,7 @@ module.exports = {
   category: "messages",
   commands: ["صورة"],
   match: (text, ctx) => {
-    if (!/^[.!\/#]\s*صورة\s*$/.test(String(text || "").trim())) return false;
-    return !!(ctx.msg?.key?.fromMe || ctx.isOwner || ctx.isDev);
+    return /^[.!\/#]\s*صورة\s*$/.test(String(text || "").trim());
   },
   run: async ctx => {
     const ci = ctx.msg.message?.extendedTextMessage?.contextInfo;
@@ -31,6 +31,13 @@ module.exports = {
     if (!media) return ctx.reply("❌ الريبلاي دا مش صورة ولا فيديو.");
 
     try {
+      const saved = viewCache.get(ci.stanzaId);
+      if (saved) {
+        const payload = saved.media === "image"
+          ? { image: saved.buf, caption: saved.caption }
+          : { video: saved.buf, caption: saved.caption };
+        return void await ctx.sock.sendMessage(ctx.jid, payload, { quoted: ctx.msg });
+      }
       const target = {
         key: { remoteJid: ctx.jid, id: ci.stanzaId, participant: ci.participant, fromMe: false },
         message: inner
