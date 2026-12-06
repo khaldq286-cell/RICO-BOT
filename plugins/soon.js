@@ -244,7 +244,7 @@ const FULL = [
 
 let implemented = new Set();
 // كل ملف في try لوحده، عشان فشل ملف واحد ما يخلي كل الأوامر تتقفل
-for (const file of ["./admin/members", "./admin/settings", "./admin/botguard", "./group", "./game"]) {
+for (const file of ["./admin/members", "./admin/settings", "./admin/botguard", "./group", "./game", "./game/more"]) {
   try {
     for (const n of (require(file).commands || [])) implemented.add(n);
   } catch (e) {
