@@ -7,10 +7,11 @@ const viewCache = require("../../lib/viewonce-cache");
 
 // يفك لفّة "لعرض مرة واحدة" عشان نوصل للصورة/الفيديو
 function unwrap(msg) {
-  return msg?.viewOnceMessage?.message
-    || msg?.viewOnceMessageV2?.message
-    || msg?.viewOnceMessageV2Extension?.message
-    || msg
+  const m = msg?.ephemeralMessage?.message || msg;
+  return m?.viewOnceMessage?.message
+    || m?.viewOnceMessageV2?.message
+    || m?.viewOnceMessageV2Extension?.message
+    || m
     || {};
 }
 
