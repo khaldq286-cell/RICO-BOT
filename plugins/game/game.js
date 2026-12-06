@@ -384,7 +384,9 @@ async function animateThenShow(ctx, title, finalText, mentions = []) {
     await editMsg(ctx, key, loadingFrame(title, p), mentions);
   }
   await sleepMs(2000);
-  if (!(await editMsg(ctx, key, finalText, mentions))) return say(ctx, finalText, mentions);
+  // النتيجة بتتبعت كرسالة جديدة، لأن تعديل الرسالة ممكن يفشل بصمت على بعض النسخ (وده كان بيخلي الرسالة واقفة على "جاري البحث")
+  await say(ctx, finalText, mentions);
+  ctx.sock.sendMessage(ctx.jid, { delete: key }).catch(() => {});
 }
 
 async function playRate(ctx) {
