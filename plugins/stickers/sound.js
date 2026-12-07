@@ -1,9 +1,10 @@
 // plugins/stickers/sound.js — ستيكر صوتي
-//   .ستيكر_صوت            ← ريبلاي على فيديو (لحد 30 ثانية) → ستيكر متحرك بصوت (أول 10 ثواني)
-//   .ستيكر_تحويل_الصوت    ← ريبلاي على ستيكر → البوت يطلب مقطع صوتي، وبعدين ابعت الصوت → نفس الستيكر بالصوت الجديد
+//   .ستيكر_صوت            ← ريبلاي على فيديو (لحد 30 ثانية) → ستيكر متحرك بصوت (أول 20 ثانية)
+//   .ستيكر_تحويل_الصوت    ← ريبلاي على ستيكر (البوت بيحفظو) ← وبعدين ابعت مقطع صوتي (أو ريبلاي عليهو + الأمر)
+//                            أو العكس: ريبلاي على مقطع صوتي + الأمر، وبعدين ريبلاي على ستيكر + الأمر
 //
-// الإرسال بالصوت بيحتاج lib/nativeSoundSend.js (من مشروع Jalalkhan96/sound-sticker-whatsapp).
-// لو الملف مش موجود، البوت بيبعت الستيكر من غير صوت وبيقول السبب.
+// البوت بيفتكر الملصق أو الصوت لحد 20 دقيقة، فما تحتاج تبدأ من الصفر.
+// الإرسال بالصوت بيحتاج lib/nativeSoundSend.js. لو مش موجود، البوت بيبعت الستيكر من غير صوت وبيقول السبب.
 
 const fs = require("fs");
 const os = require("os");
@@ -21,14 +22,15 @@ try {
   console.error("NATIVE SOUND MISSING", e.message);
 }
 
-const MAX_SEC = 10;                 // الستيكر الصوتي بيتحمل 10 ثواني
-const MAX_VIDEO_SEC = 30;           // الفيديو المسموح
+const MAX_SEC = 20;                 // مدة الستيكر الصوتي (20 ثانية)
+const MAX_VIDEO_SEC = 30;           // أقصى مدة للفيديو المصدر
 const STICKER_MAX = 500 * 1024;     // حد واتساب للستيكر
-const PENDING_MS = 2 * 60 * 1000;   // مدة انتظار المقطع الصوتي
+const PENDING_MS = 20 * 60 * 1000;  // البوت بيفتكر الملصق/الصوت لحد 20 دقيقة
 const RE_VID = /^[.!\/#]?\s*ستيكر[_ ]صوت\s*$/;
 const RE_CHANGE = /^[.!\/#]?\s*ستيكر[_ ]تحويل[_ ]الصوت\s*$/;
 
-const pending = new Map(); // jid|sender -> { webp, at }
+// المفتاح: الشات + المرسل. القيمة: { kind: "sticker"|"audio", data: Buffer, at }
+const pending = new Map();
 
 function unwrap(msg) {
   return msg?.viewOnceMessage?.message
@@ -62,7 +64,7 @@ async function download(ctx, keyInfo, message) {
   );
 }
 
-// فيديو → ستيكر WebP متحرك (512×512، أول 10 ثواني)، ولو كبير بنقلل الجودة
+// فيديو → ستيكر WebP متحرك (512×512، أول 20 ثانية)، ولو كبير بنقلل الجودة
 async function videoToWebp(buf) {
   const inp = tmpFile("in.mp4");
   const out = tmpFile("out.webp");
@@ -101,6 +103,29 @@ async function sendWithSound(ctx, webp, ogg) {
   return ctx.reply("🔇 الستيكر اتبعت من غير صوت، لأن ملف `lib/nativeSoundSend.js` مش موجود في السيرفر.");
 }
 
+function getPending(key) {
+  const p = pending.get(key);
+  if (!p) return null;
+  if (Date.now() - p.at > PENDING_MS) { pending.delete(key); return null; }
+  return p;
+}
+
+// لو فيهو ملصق محفوظ والصوت جاي، أو العكس: نكمل التحويل
+async function finishIfPaired(ctx, key, kind, data) {
+  const p = getPending(key);
+  if (!p || p.kind === kind) return false;
+  pending.delete(key);
+  const webp = p.kind === "sticker" ? p.data : data;
+  const ogg = p.kind === "audio" ? p.data : await audioToOgg(data);
+  if (kind === "sticker") {
+    // الملصق جديد والصوت محفوظ: البيانات بتتحول بالترتيب الصح
+    await sendWithSound(ctx, data, ogg);
+  } else {
+    await sendWithSound(ctx, webp, ogg);
+  }
+  return true;
+}
+
 module.exports = [
   {
     name: "sound-sticker",
@@ -109,16 +134,16 @@ module.exports = [
     match: (text, ctx) => {
       const t = String(text || "").trim();
       if (RE_VID.test(t) || RE_CHANGE.test(t)) return true;
-      // الخطوة التانية: مقطع صوتي بعد أمر تحويل الصوت
-      const key = `${ctx.jid}|${ctx.sender}`;
-      const p = pending.get(key);
-      return !!(p && Date.now() - p.at < PENDING_MS && ctx.msg?.message?.audioMessage);
+      // مقطع صوتي جاي بعد ما حفظنا ملصق
+      const p = getPending(`${ctx.jid}|${ctx.sender}`);
+      return !!(p && p.kind === "sticker" && ctx.msg?.message?.audioMessage);
     },
     run: async ctx => {
       const t = String(ctx.text || "").trim();
       const key = `${ctx.jid}|${ctx.sender}`;
       const ci = ctx.msg.message?.extendedTextMessage?.contextInfo || {};
       const quoted = ci.quotedMessage ? unwrap(ci.quotedMessage) : null;
+      const quotedInfo = { stanzaId: ci.stanzaId, participant: ci.participant, remoteJid: ctx.jid, fromMe: false, id: ci.stanzaId };
 
       try {
         // 1) .ستيكر_صوت ← ريبلاي على فيديو
@@ -127,31 +152,51 @@ module.exports = [
           if (!video) return ctx.reply("🎬 اعمل ريبلاي على فيديو قصير واكتب .ستيكر_صوت");
           if ((video.seconds || 0) > MAX_VIDEO_SEC) return ctx.reply(`⏱️ الفيديو أطول من ${MAX_VIDEO_SEC} ثانية.`);
           await ctx.reply("⏳ جاري التحميل...");
-          const info = { stanzaId: ci.stanzaId, participant: ci.participant, remoteJid: ctx.jid, fromMe: false, id: ci.stanzaId };
-          const vBuf = await download(ctx, info, { videoMessage: video });
+          const vBuf = await download(ctx, quotedInfo, { videoMessage: video });
           const webp = await videoToWebp(vBuf);
           const ogg = await audioToOgg(vBuf);
           return void await sendWithSound(ctx, webp, ogg);
         }
 
-        // 2) .ستيكر_تحويل_الصوت ← ريبلاي على ستيكر، وبعدين نستنى الصوت
+        // 2) .ستيكر_تحويل_الصوت ← ريبلاي على ملصق أو على مقطع صوتي
         if (RE_CHANGE.test(t)) {
           const sticker = quoted?.stickerMessage;
-          if (!sticker) return ctx.reply("🎵 اعمل ريبلاي على الستيكر اللي تبي تغير صوتو واكتب .ستيكر_تحويل_الصوت");
-          const info = { stanzaId: ci.stanzaId, participant: ci.participant, remoteJid: ctx.jid, fromMe: false, id: ci.stanzaId };
-          const webp = await download(ctx, info, { stickerMessage: sticker });
-          pending.set(key, { webp, at: Date.now() });
-          return ctx.reply("🎧 ابعت الحين المقطع الصوتي اللي تبيه (في نفس الشات).");
+          const audio = quoted?.audioMessage;
+
+          if (sticker) {
+            await ctx.reply("⏳ جاري الحفظ...");
+            const webp = await download(ctx, quotedInfo, { stickerMessage: sticker });
+            // لو عندنا صوت محفوظ من قبل، نكمل على طول
+            if (await finishIfPaired(ctx, key, "sticker", webp)) return;
+            pending.set(key, { kind: "sticker", data: webp, at: Date.now() });
+            return ctx.reply("🎧 حفظت الستيكر. ابعت الحين المقطع الصوتي، أو اعمل ريبلاي على مقطع صوتي واكتب .ستيكر_تحويل_الصوت");
+          }
+
+          if (audio) {
+            await ctx.reply("⏳ جاري الحفظ...");
+            const aBuf = await download(ctx, quotedInfo, { audioMessage: audio });
+            const ogg = await audioToOgg(aBuf);
+            // لو عندنا ملصق محفوظ، نكمل على طول
+            const p = getPending(key);
+            if (p && p.kind === "sticker") {
+              pending.delete(key);
+              return void await sendWithSound(ctx, p.data, ogg);
+            }
+            pending.set(key, { kind: "audio", data: ogg, at: Date.now() });
+            return ctx.reply("🎵 حفظت الصوت. ابعت الحين الستيكر، أو اعمل ريبلاي على ستيكر واكتب .ستيكر_تحويل_الصوت");
+          }
+
+          return ctx.reply("🎵 اعمل ريبلاي على ستيكر أو على مقطع صوتي واكتب .ستيكر_تحويل_الصوت");
         }
 
-        // 3) المقطع الصوتي بعد الأمر
-        const p = pending.get(key);
-        if (p && ctx.msg.message?.audioMessage) {
+        // 3) مقطع صوتي جاي بعد ما حفظنا ملصق
+        const p = getPending(key);
+        if (p && p.kind === "sticker" && ctx.msg.message?.audioMessage) {
           pending.delete(key);
-          await ctx.reply("⏳ جاري التحميل...");
+          await ctx.reply("⏳ جاري التحويل...");
           const aBuf = await download(ctx, ctx.msg.key, { audioMessage: ctx.msg.message.audioMessage });
           const ogg = await audioToOgg(aBuf);
-          return void await sendWithSound(ctx, p.webp, ogg);
+          return void await sendWithSound(ctx, p.data, ogg);
         }
       } catch (e) {
         console.error("SOUND STICKER ERROR", e.message);
