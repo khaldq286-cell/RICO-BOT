@@ -23,7 +23,9 @@ module.exports = {
     return /^[.!\/#]\s*صورة\s*$/.test(String(text || "").trim());
   },
   run: async ctx => {
-    const ci = ctx.msg.message?.extendedTextMessage?.contextInfo;
+    // الأمر ممكن يجي جوه ephemeralMessage (لو الشات فيهو رسائل مؤقتة)، فنفكها الأول
+    const cmdMsg = ctx.msg?.message?.ephemeralMessage?.message || ctx.msg?.message || {};
+    const ci = cmdMsg.extendedTextMessage?.contextInfo;
     const quoted = ci?.quotedMessage;
     if (!quoted) return ctx.reply("🔁 اعمل ريبلاي للصورة اللي لعرض مرة واحدة واكتب .صورة");
 
