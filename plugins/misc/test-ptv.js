@@ -1,10 +1,10 @@
-// plugins/misc/test-ptv.js — أمر .تست: يبعت الفيديو الثابت (plugins/misc/assets/test.mp4) في كل مرة
+// plugins/misc/test-ptv.js — أمر .تست: يبعت الفيديو الثابت (plugins/misc/test.mp4) في كل مرة
 // الفيديو بيتبعت كفيديو عادي عشان الأبعاد (720x1280) ما تتقص.
 
 const fs = require("fs");
 const path = require("path");
 
-const VIDEO = path.join(__dirname, "assets", "test.mp4");
+const VIDEO = path.join(__dirname, "test.mp4");
 
 module.exports = {
   name: "test-ptv",
