@@ -1,10 +1,10 @@
-// plugins/misc/test-ptv.js — أمر .تست: يبعت الفيديو الثابت (plugins/misc/test.mp4) في كل مرة
-// الفيديو بيتبعت كفيديو عادي عشان الأبعاد (720x1280) ما تتقص.
+// plugins/misc/test-ptv.js — أمر .تست: يبعت الفيديو الدائري (plugins/misc/test-round.mp4) في كل مرة
+// الفيديو مربع 480x480 عشان يطلع دائري، وبيتبعت كرسالة جديدة (مش إعادة توجيه).
 
 const fs = require("fs");
 const path = require("path");
 
-const VIDEO = path.join(__dirname, "test.mp4");
+const VIDEO = path.join(__dirname, "test-round.mp4");
 
 module.exports = {
   name: "test-ptv",
@@ -14,7 +14,7 @@ module.exports = {
   run: async ctx => {
     try {
       const video = fs.readFileSync(VIDEO);
-      await ctx.sock.sendMessage(ctx.jid, { video, caption: "تست ✅" }, { quoted: ctx.msg });
+      await ctx.sock.sendMessage(ctx.jid, { video, ptv: true });
     } catch (e) {
       console.error("TEST VIDEO ERROR", e.message);
       await ctx.reply("❌ ما قدرت أبعت الفيديو.");
