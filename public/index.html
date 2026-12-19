@@ -136,7 +136,8 @@ nav button.on{color:#fff;background:linear-gradient(135deg,#8b5cf655,#38bdf833);
       </g>
       <g class="core glow">
         <circle cx="100" cy="100" r="58" fill="#0b0918" stroke="url(#g)" stroke-width="4"/>
-        <text x="100" y="124" text-anchor="middle" font-family="Bangers" font-size="76" fill="url(#g)">R</text>
+        <clipPath id="ricoClip"><circle cx="100" cy="100" r="58"/></clipPath>
+        <image href="/logo.jpg" x="36" y="36" width="128" height="128" clip-path="url(#ricoClip)" preserveAspectRatio="xMidYMid slice"/>
       </g>
     </symbol>
   </defs>
@@ -161,7 +162,7 @@ nav button.on{color:#fff;background:linear-gradient(135deg,#8b5cf655,#38bdf833);
   <!-- الرئيسية -->
   <section class="page on" id="home">
     <div class="card hero">
-      <div class="emblem"><svg><use href="#rico"/></svg></div>
+      <div class="emblem"><svg><use href="#rico"/></svg><canvas id="viz" width="520" height="520"></canvas></div>
       <h1 class="en">RICO BOT</h1>
       <p>اربط حسابك بكود واحد وأبداً في ثواني.</p>
       <button class="btn" onclick="go('install')">⚡ ابدأ التنصيب الآن</button>
@@ -372,6 +373,7 @@ nav button.on{color:#fff;background:linear-gradient(135deg,#8b5cf655,#38bdf833);
     <button data-p="install" onclick="go('install')"><i>🚀</i>التنصيب</button>
     <button data-p="home" class="on" onclick="go('home')"><i>🏠</i>الرئيسية</button>
     <button data-p="dev" onclick="go('dev')"><i>🔐</i>المطور</button>
+    <button id="musicNav" onclick="openMusic()"><i>🎵</i>الموسيقى</button>
   </nav>
 </div>
 
@@ -724,6 +726,194 @@ async function loadNumbers(){
     fillList($('dNums'), rows.map(x => x.number + ' — ' + x.status + (x.banned ? ' (محظور)' : '')));
   }catch(e){ devMsg(e.message); }
 }
+</script>
+<style>
+@property --p{syntax:'<color>';inherits:true;initial-value:#8b5cf6}
+@property --b{syntax:'<color>';inherits:true;initial-value:#38bdf8}
+:root{transition:--p 1.2s ease,--b 1.2s ease}
+#app{position:relative;z-index:1}
+#themeFx{position:fixed;inset:-10%;z-index:0;pointer-events:none;opacity:.18;transition:opacity .8s;background:radial-gradient(circle at 25% 15%,var(--p) 0,transparent 42%),radial-gradient(circle at 80% 85%,var(--b) 0,transparent 46%);animation:fxMove 9s ease-in-out infinite alternate}
+body.playing #themeFx{opacity:.42}
+@keyframes fxMove{from{transform:scale(1) translate(0,0) rotate(0deg)}to{transform:scale(1.18) translate(-4%,5%) rotate(12deg)}}
+.cdisc{display:block;width:100%;height:100%;border-radius:50%;background:url(/logo.jpg) center/cover no-repeat;animation:hueShift 4s linear infinite}
+@keyframes hueShift{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+#musicModal{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center}
+#musicModal.on{display:flex}
+#viz{position:absolute;left:50%;top:50%;width:260px;height:260px;transform:translate(-50%,-50%);pointer-events:none;z-index:3;opacity:0;transition:opacity .5s}
+#viz.on{opacity:1}
+nav button#musicNav.playing{color:#fff;background:linear-gradient(135deg,var(--p),var(--b));box-shadow:0 0 16px var(--p)}
+#musicBox{width:100%;max-width:480px;background:var(--card);color:var(--tx);border-radius:18px 18px 0 0;padding:18px 16px 24px;border-top:2px solid var(--p)}
+#musicBox h3{margin:0 0 12px;font-size:18px}
+#musicBox button.song{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#1f1a38;color:var(--tx);font:inherit;font-size:16px;cursor:pointer;text-align:right}
+#musicBox button.song.active{border-color:var(--p);box-shadow:0 0 14px var(--p)}
+#musicBox .thumb{width:46px;height:46px;flex:none}
+#musicBox .thumb .cdisc{width:46px;height:46px}
+#musicBox .close{margin-top:8px;width:100%;padding:10px;border:none;border-radius:12px;background:#374151;color:#fff;font:inherit;cursor:pointer}
+#musicBox audio{width:100%;margin-top:10px}
+</style>
+<div id="themeFx"></div>
+<div id="musicModal" onclick="if(event.target===this)closeMusic()">
+  <div id="musicBox">
+    <h3>🎵 اختار أغنية</h3>
+    <div id="musicList">جاري التحميل...</div>
+    <audio id="musicPlayer" controls></audio>
+    <button class="close" onclick="closeMusic()">إغلاق</button>
+  </div>
+</div>
+<script>
+(function(){
+  // كل أغنية ليها ألوان خاصة: الصفحة كلها بتتغير لونها لما تشتغل
+  // [اللون الأساسي، اللون الثانوي، بداية درجات الشخيطات، مدى الدرجات]
+  const PALETTES = [
+    ['#ff2e63','#08d9d6', 0, 360],
+    ['#ff1744','#ff6b6b', 345, 30],   // أحمر: التوهج كله أحمر
+    ['#a855f7','#7c3aed', 250, 60],   // بنفسجي
+    ['#00f5a0','#00d9f5', 150, 60],
+    ['#c084fc','#f472b6', 260, 70]
+  ];
+  let loaded = false;
+  const root = document.documentElement;
+
+  // ===== تأثير الشخيطات حوالين الصورة =====
+  let actx = null, analyser = null, vizOn = false, vizRAF = 0, vizStyle = 0, vizStart = 0, vizN = 1;
+  const cv = document.getElementById('viz');
+  const cx = cv ? cv.getContext('2d') : null;
+
+  function setupAudio(){
+    if (actx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    analyser = actx.createAnalyser();
+    analyser.fftSize = 256;
+    const src = actx.createMediaElementSource(document.getElementById('musicPlayer'));
+    src.connect(analyser);
+    analyser.connect(actx.destination);
+  }
+
+  function startViz(n){
+    if (!cx) return;
+    setupAudio();
+    if (actx && actx.state === 'suspended') actx.resume();
+    vizN = n;
+    vizStyle = (n - 1) % 5;
+    vizOn = true;
+    vizStart = performance.now();
+    cv.classList.add('on');
+    cancelAnimationFrame(vizRAF);
+    frame();
+  }
+  function stopViz(){
+    vizOn = false;
+    cancelAnimationFrame(vizRAF);
+    if (cv) cv.classList.remove('on');
+    if (cx) cx.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  function frame(){
+    if (!vizOn || !analyser) return;
+    const bins = analyser.frequencyBinCount;
+    const data = new Uint8Array(bins);
+    analyser.getByteFrequencyData(data);
+    const t = (performance.now() - vizStart) / 1000;
+    const W = cv.width, C = W / 2, S = W / 260; // نقياس الرسم بالبكسل الحقيقي
+    cx.clearRect(0, 0, W, W);
+    const N = 48, R0 = 72 * S;
+    const rot = t * 0.25 * (vizStyle + 1);
+
+    for (let i = 0; i < N; i++){
+      const v = data[Math.floor(i * bins / N)] / 255;
+      const a = (i / N) * Math.PI * 2 + rot;
+      const pal = PALETTES[(vizN - 1) % PALETTES.length];
+      const hue = (pal[2] + (i / N) * pal[3] + t * 30) % 360;
+      const col = `hsl(${(hue + 360) % 360} 95% 62%)`;
+      cx.strokeStyle = col; cx.fillStyle = col;
+      cx.lineWidth = 4 * S; cx.lineCap = 'round';
+      const cos = Math.cos(a), sin = Math.sin(a);
+
+      if (vizStyle === 0){            // شخيطات طالعة من الصورة
+        const L = (8 + v * 58) * S;
+        line(C + cos*R0, C + sin*R0, C + cos*(R0+L), C + sin*(R0+L));
+      } else if (vizStyle === 1){     // شخيطات داخلة للصورة من برا
+        const outer = R0 + 64*S, L = (8 + v * 50) * S;
+        line(C + cos*outer, C + sin*outer, C + cos*(outer-L), C + sin*(outer-L));
+      } else if (vizStyle === 2){     // حلقتين: طالعة وداخلة
+        const L = (6 + v * 36) * S;
+        line(C + cos*R0, C + sin*R0, C + cos*(R0+L), C + sin*(R0+L));
+        const outer = R0 + 70*S;
+        line(C + cos*outer, C + sin*outer, C + cos*(outer-L*0.7), C + sin*(outer-L*0.7));
+      } else if (vizStyle === 3){     // نقط بتتنفخ
+        const r = R0 + (10 + v * 50) * S;
+        cx.beginPath(); cx.arc(C + cos*r, C + sin*r, (2 + v * 5) * S, 0, Math.PI*2); cx.fill();
+      } else {                        // شخيطات لولبية
+        const a2 = a + v * 0.9, L = (8 + v * 56) * S;
+        line(C + Math.cos(a2)*R0, C + Math.sin(a2)*R0, C + Math.cos(a2)*(R0+L), C + Math.sin(a2)*(R0+L));
+      }
+    }
+    vizRAF = requestAnimationFrame(frame);
+  }
+  function line(x1, y1, x2, y2){
+    cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+  }
+
+  function applyTheme(n){
+    const [p, b] = PALETTES[(n - 1) % PALETTES.length];
+    root.style.setProperty('--p', p);
+    root.style.setProperty('--b', b);
+    document.body.classList.add('playing');
+    document.getElementById('musicNav').classList.add('playing');
+  }
+  function resetTheme(){
+    root.style.removeProperty('--p');
+    root.style.removeProperty('--b');
+    document.body.classList.remove('playing');
+    document.getElementById('musicNav').classList.remove('playing');
+    stopViz();
+  }
+
+  window.openMusic = async function(){
+    document.getElementById('musicModal').classList.add('on');
+    if (loaded) return;
+    try {
+      const r = await fetch('/music.json');
+      const list = await r.json();
+      const box = document.getElementById('musicList');
+      box.innerHTML = '';
+      if (!list.length) { box.textContent = 'ما في أغاني لسه'; return; }
+      list.forEach(s => {
+        const b = document.createElement('button');
+        b.className = 'song';
+        const th = document.createElement('span'); th.className = 'thumb';
+        th.innerHTML = '<span class="cdisc"></span>';
+        const tx = document.createElement('span'); tx.textContent = s.title;
+        b.append(th, tx);
+        b.onclick = () => play(s.n, b);
+        box.appendChild(b);
+      });
+      loaded = true;
+    } catch (e) {
+      document.getElementById('musicList').textContent = 'ما قدرت أجيب الأغاني.';
+    }
+  };
+
+  function play(n, btn){
+    document.querySelectorAll('#musicBox button.song').forEach(x => x.classList.remove('active'));
+    btn.classList.add('active');
+    applyTheme(n);
+    startViz(n);
+    const p = document.getElementById('musicPlayer');
+    p.onended = resetTheme;
+    p.src = '/' + n + '.mp3';
+    p.play().catch(() => {});
+  }
+
+  window.closeMusic = function(){
+    const p = document.getElementById('musicPlayer');
+    p.pause();
+    resetTheme();
+    document.getElementById('musicModal').classList.remove('on');
+  };
+})();
 </script>
 </body>
   </html>
